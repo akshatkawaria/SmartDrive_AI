@@ -1,0 +1,16 @@
+# Data: re-create with `python scripts/download_dataset.py` (CC BY 4.0, Wawage & Deshpande 2022)
+data/raw/archives/
+data/raw/extracted/
+data/processed/*
+data/features/*
+!data/**/.gitkeep
+
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+.env
+.DS_Store
+.vscode/
