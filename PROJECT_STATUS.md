@@ -11,7 +11,7 @@
 
 ## Known data issues (to be handled in Phase 2)
 - 63–97 % exact-repeat rows; Daywise trips contain ~1–3 min of genuine signal each, in bursts.
-- `Day-4S` and `Day-4E2` gyroscope files contain several concatenated sessions (embedded headers, counter resets).
+- `Day-4S` and `Day-4E2` gyroscope files end with a truncated final line (corrected in Phase 1: not concatenated sessions); Day-4S gyro runs ~48 min past its accelerometer.
 - `Day-2R`, `Day-6R` have no gyroscope file; `Day-1S` gyroscope covers 209 s; `Day-4E1` and `Driver-2` are near-empty.
 - Gyroscope values indicate rad/s, not the documented °/s; this needs empirical confirmation.
 - No driver/vehicle/phone mapping for any folder; all GPS files are empty.

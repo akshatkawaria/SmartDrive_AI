@@ -13,8 +13,13 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import sys
+
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src import data_loader, preprocessing  # noqa: E402
 
 AXES = ["X", "Y", "Z"]
 
@@ -88,7 +93,12 @@ def main() -> None:
             if not path.exists():
                 rows.append({**base, "present": False})
                 continue
-            rows.append({**base, "present": True, **describe(path)})
+            info = describe(path)
+            clean, rep = preprocessing.clean_sensor_stream(data_loader.read_sensor_record_csv(path))
+            # genuine = time covered by samples that are neither duplicates nor stale holds
+            info["frozen_seconds"] = rep.frozen_seconds
+            info["genuine_seconds_est"] = round(max(info["ms_span_s"] - rep.frozen_seconds, 0.0), 1)
+            rows.append({**base, "present": True, **info})
 
     out = pd.DataFrame(rows)
     args.out.parent.mkdir(parents=True, exist_ok=True)
