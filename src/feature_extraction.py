@@ -44,10 +44,10 @@ MAGNITUDE_SIGNALS = ["acc_mag", "gyro_mag", "jerk_mag"]
 STATS = ["mean", "median", "std", "var", "min", "max", "range", "rms", "iqr", "skew", "kurt", "energy"]
 
 SIGNAL_INFO = {
-    "ax": ("Accelerometer", "m/s^2"), "ay": ("Accelerometer", "m/s^2"), "az": ("Accelerometer", "m/s^2"),
+    "ax": ("Accelerometer", "m/s²"), "ay": ("Accelerometer", "m/s²"), "az": ("Accelerometer", "m/s²"),
     "gx": ("Gyroscope", "rad/s"), "gy": ("Gyroscope", "rad/s"), "gz": ("Gyroscope", "rad/s"),
-    "acc_mag": ("Accelerometer", "m/s^2"), "gyro_mag": ("Gyroscope", "rad/s"),
-    "jerk_mag": ("Accelerometer (derivative)", "m/s^3"),
+    "acc_mag": ("Accelerometer", "m/s²"), "gyro_mag": ("Gyroscope", "rad/s"),
+    "jerk_mag": ("Accelerometer (derivative)", "m/s³"),
 }
 
 
@@ -142,7 +142,7 @@ def feature_documentation() -> pd.DataFrame:
         if st == "sma":
             src = "Accelerometer" if sig == "acc" else "Gyroscope"
             rows.append(dict(feature=name, formula="(1/N)·Σ(|x|+|y|+|z|)", sensor=src,
-                             unit="m/s^2" if sig == "acc" else "rad/s",
+                             unit="m/s²" if sig == "acc" else "rad/s",
                              interpretation="overall motion intensity across axes",
                              reason=reason["acc" if sig == "acc" else "gyro"],
                              orientation_invariant=False))
@@ -150,7 +150,7 @@ def feature_documentation() -> pd.DataFrame:
         sensor, unit = SIGNAL_INFO[sig]
         kind = "jerk" if sig == "jerk_mag" else ("gyro" if sensor == "Gyroscope" else "acc")
         rows.append(dict(feature=name, formula=formula[st].format(s=sig),
-                         sensor=sensor, unit=("" if st in ("skew", "kurt") else unit + ("²" if st in ("var", "energy") else "")),
+                         sensor=sensor, unit=("" if st in ("skew", "kurt") else (f"({unit})²" if st in ("var", "energy") else unit)),
                          interpretation=f"{meaning[st]} of {sig}", reason=reason[kind],
                          orientation_invariant=sig in MAGNITUDE_SIGNALS))
     return pd.DataFrame(rows)

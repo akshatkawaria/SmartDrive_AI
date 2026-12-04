@@ -1,0 +1,6 @@
+variant,val_macro_f1,test_macro_f1,test_auc
+all 110,0.906,0.799,0.851
+invariant 36,0.901,0.791,0.856
+invariant + corr<0.95,0.878,0.771,0.826
+invariant + SelectKBest(10),0.884,0.773,0.848
+invariant + SelectKBest(5),0.883,0.771,0.842

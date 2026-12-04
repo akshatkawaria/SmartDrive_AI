@@ -1,0 +1,111 @@
+feature,formula,sensor,unit,interpretation,reason,orientation_invariant
+ax__mean,(1/N)·Σax,Accelerometer,m/s²,average level of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__median,median(ax),Accelerometer,m/s²,robust average of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__std,√var(ax),Accelerometer,m/s²,variability of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__var,(1/N)·Σ(ax−μ)²,Accelerometer,(m/s²)²,variability (squared units) of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__min,min(ax),Accelerometer,m/s²,most negative excursion of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__max,max(ax),Accelerometer,m/s²,largest excursion of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__range,max(ax)−min(ax),Accelerometer,m/s²,peak-to-peak swing of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__rms,√((1/N)·Σax²),Accelerometer,m/s²,overall intensity of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__iqr,Q3(ax)−Q1(ax),Accelerometer,m/s²,robust spread of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__skew,E[(ax−μ)³]/σ³,Accelerometer,,asymmetry of the distribution of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__kurt,E[(ax−μ)⁴]/σ⁴ − 3,Accelerometer,,spikiness / heavy tails of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ax__energy,(1/N)·Σax²,Accelerometer,(m/s²)²,mean signal power of ax,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__mean,(1/N)·Σay,Accelerometer,m/s²,average level of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__median,median(ay),Accelerometer,m/s²,robust average of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__std,√var(ay),Accelerometer,m/s²,variability of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__var,(1/N)·Σ(ay−μ)²,Accelerometer,(m/s²)²,variability (squared units) of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__min,min(ay),Accelerometer,m/s²,most negative excursion of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__max,max(ay),Accelerometer,m/s²,largest excursion of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__range,max(ay)−min(ay),Accelerometer,m/s²,peak-to-peak swing of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__rms,√((1/N)·Σay²),Accelerometer,m/s²,overall intensity of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__iqr,Q3(ay)−Q1(ay),Accelerometer,m/s²,robust spread of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__skew,E[(ay−μ)³]/σ³,Accelerometer,,asymmetry of the distribution of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__kurt,E[(ay−μ)⁴]/σ⁴ − 3,Accelerometer,,spikiness / heavy tails of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+ay__energy,(1/N)·Σay²,Accelerometer,(m/s²)²,mean signal power of ay,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__mean,(1/N)·Σaz,Accelerometer,m/s²,average level of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__median,median(az),Accelerometer,m/s²,robust average of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__std,√var(az),Accelerometer,m/s²,variability of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__var,(1/N)·Σ(az−μ)²,Accelerometer,(m/s²)²,variability (squared units) of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__min,min(az),Accelerometer,m/s²,most negative excursion of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__max,max(az),Accelerometer,m/s²,largest excursion of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__range,max(az)−min(az),Accelerometer,m/s²,peak-to-peak swing of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__rms,√((1/N)·Σaz²),Accelerometer,m/s²,overall intensity of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__iqr,Q3(az)−Q1(az),Accelerometer,m/s²,robust spread of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__skew,E[(az−μ)³]/σ³,Accelerometer,,asymmetry of the distribution of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__kurt,E[(az−μ)⁴]/σ⁴ − 3,Accelerometer,,spikiness / heavy tails of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+az__energy,(1/N)·Σaz²,Accelerometer,(m/s²)²,mean signal power of az,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+gx__mean,(1/N)·Σgx,Gyroscope,rad/s,average level of gx,Sharp turns and lane changes raise angular velocity,False
+gx__median,median(gx),Gyroscope,rad/s,robust average of gx,Sharp turns and lane changes raise angular velocity,False
+gx__std,√var(gx),Gyroscope,rad/s,variability of gx,Sharp turns and lane changes raise angular velocity,False
+gx__var,(1/N)·Σ(gx−μ)²,Gyroscope,(rad/s)²,variability (squared units) of gx,Sharp turns and lane changes raise angular velocity,False
+gx__min,min(gx),Gyroscope,rad/s,most negative excursion of gx,Sharp turns and lane changes raise angular velocity,False
+gx__max,max(gx),Gyroscope,rad/s,largest excursion of gx,Sharp turns and lane changes raise angular velocity,False
+gx__range,max(gx)−min(gx),Gyroscope,rad/s,peak-to-peak swing of gx,Sharp turns and lane changes raise angular velocity,False
+gx__rms,√((1/N)·Σgx²),Gyroscope,rad/s,overall intensity of gx,Sharp turns and lane changes raise angular velocity,False
+gx__iqr,Q3(gx)−Q1(gx),Gyroscope,rad/s,robust spread of gx,Sharp turns and lane changes raise angular velocity,False
+gx__skew,E[(gx−μ)³]/σ³,Gyroscope,,asymmetry of the distribution of gx,Sharp turns and lane changes raise angular velocity,False
+gx__kurt,E[(gx−μ)⁴]/σ⁴ − 3,Gyroscope,,spikiness / heavy tails of gx,Sharp turns and lane changes raise angular velocity,False
+gx__energy,(1/N)·Σgx²,Gyroscope,(rad/s)²,mean signal power of gx,Sharp turns and lane changes raise angular velocity,False
+gy__mean,(1/N)·Σgy,Gyroscope,rad/s,average level of gy,Sharp turns and lane changes raise angular velocity,False
+gy__median,median(gy),Gyroscope,rad/s,robust average of gy,Sharp turns and lane changes raise angular velocity,False
+gy__std,√var(gy),Gyroscope,rad/s,variability of gy,Sharp turns and lane changes raise angular velocity,False
+gy__var,(1/N)·Σ(gy−μ)²,Gyroscope,(rad/s)²,variability (squared units) of gy,Sharp turns and lane changes raise angular velocity,False
+gy__min,min(gy),Gyroscope,rad/s,most negative excursion of gy,Sharp turns and lane changes raise angular velocity,False
+gy__max,max(gy),Gyroscope,rad/s,largest excursion of gy,Sharp turns and lane changes raise angular velocity,False
+gy__range,max(gy)−min(gy),Gyroscope,rad/s,peak-to-peak swing of gy,Sharp turns and lane changes raise angular velocity,False
+gy__rms,√((1/N)·Σgy²),Gyroscope,rad/s,overall intensity of gy,Sharp turns and lane changes raise angular velocity,False
+gy__iqr,Q3(gy)−Q1(gy),Gyroscope,rad/s,robust spread of gy,Sharp turns and lane changes raise angular velocity,False
+gy__skew,E[(gy−μ)³]/σ³,Gyroscope,,asymmetry of the distribution of gy,Sharp turns and lane changes raise angular velocity,False
+gy__kurt,E[(gy−μ)⁴]/σ⁴ − 3,Gyroscope,,spikiness / heavy tails of gy,Sharp turns and lane changes raise angular velocity,False
+gy__energy,(1/N)·Σgy²,Gyroscope,(rad/s)²,mean signal power of gy,Sharp turns and lane changes raise angular velocity,False
+gz__mean,(1/N)·Σgz,Gyroscope,rad/s,average level of gz,Sharp turns and lane changes raise angular velocity,False
+gz__median,median(gz),Gyroscope,rad/s,robust average of gz,Sharp turns and lane changes raise angular velocity,False
+gz__std,√var(gz),Gyroscope,rad/s,variability of gz,Sharp turns and lane changes raise angular velocity,False
+gz__var,(1/N)·Σ(gz−μ)²,Gyroscope,(rad/s)²,variability (squared units) of gz,Sharp turns and lane changes raise angular velocity,False
+gz__min,min(gz),Gyroscope,rad/s,most negative excursion of gz,Sharp turns and lane changes raise angular velocity,False
+gz__max,max(gz),Gyroscope,rad/s,largest excursion of gz,Sharp turns and lane changes raise angular velocity,False
+gz__range,max(gz)−min(gz),Gyroscope,rad/s,peak-to-peak swing of gz,Sharp turns and lane changes raise angular velocity,False
+gz__rms,√((1/N)·Σgz²),Gyroscope,rad/s,overall intensity of gz,Sharp turns and lane changes raise angular velocity,False
+gz__iqr,Q3(gz)−Q1(gz),Gyroscope,rad/s,robust spread of gz,Sharp turns and lane changes raise angular velocity,False
+gz__skew,E[(gz−μ)³]/σ³,Gyroscope,,asymmetry of the distribution of gz,Sharp turns and lane changes raise angular velocity,False
+gz__kurt,E[(gz−μ)⁴]/σ⁴ − 3,Gyroscope,,spikiness / heavy tails of gz,Sharp turns and lane changes raise angular velocity,False
+gz__energy,(1/N)·Σgz²,Gyroscope,(rad/s)²,mean signal power of gz,Sharp turns and lane changes raise angular velocity,False
+acc_mag__mean,(1/N)·Σacc_mag,Accelerometer,m/s²,average level of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__median,median(acc_mag),Accelerometer,m/s²,robust average of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__std,√var(acc_mag),Accelerometer,m/s²,variability of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__var,(1/N)·Σ(acc_mag−μ)²,Accelerometer,(m/s²)²,variability (squared units) of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__min,min(acc_mag),Accelerometer,m/s²,most negative excursion of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__max,max(acc_mag),Accelerometer,m/s²,largest excursion of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__range,max(acc_mag)−min(acc_mag),Accelerometer,m/s²,peak-to-peak swing of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__rms,√((1/N)·Σacc_mag²),Accelerometer,m/s²,overall intensity of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__iqr,Q3(acc_mag)−Q1(acc_mag),Accelerometer,m/s²,robust spread of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__skew,E[(acc_mag−μ)³]/σ³,Accelerometer,,asymmetry of the distribution of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__kurt,E[(acc_mag−μ)⁴]/σ⁴ − 3,Accelerometer,,spikiness / heavy tails of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+acc_mag__energy,(1/N)·Σacc_mag²,Accelerometer,(m/s²)²,mean signal power of acc_mag,Harsh acceleration/braking/cornering changes linear acceleration level and variability,True
+gyro_mag__mean,(1/N)·Σgyro_mag,Gyroscope,rad/s,average level of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__median,median(gyro_mag),Gyroscope,rad/s,robust average of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__std,√var(gyro_mag),Gyroscope,rad/s,variability of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__var,(1/N)·Σ(gyro_mag−μ)²,Gyroscope,(rad/s)²,variability (squared units) of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__min,min(gyro_mag),Gyroscope,rad/s,most negative excursion of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__max,max(gyro_mag),Gyroscope,rad/s,largest excursion of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__range,max(gyro_mag)−min(gyro_mag),Gyroscope,rad/s,peak-to-peak swing of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__rms,√((1/N)·Σgyro_mag²),Gyroscope,rad/s,overall intensity of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__iqr,Q3(gyro_mag)−Q1(gyro_mag),Gyroscope,rad/s,robust spread of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__skew,E[(gyro_mag−μ)³]/σ³,Gyroscope,,asymmetry of the distribution of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__kurt,E[(gyro_mag−μ)⁴]/σ⁴ − 3,Gyroscope,,spikiness / heavy tails of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+gyro_mag__energy,(1/N)·Σgyro_mag²,Gyroscope,(rad/s)²,mean signal power of gyro_mag,Sharp turns and lane changes raise angular velocity,True
+jerk_mag__mean,(1/N)·Σjerk_mag,Accelerometer (derivative),m/s³,average level of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__median,median(jerk_mag),Accelerometer (derivative),m/s³,robust average of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__std,√var(jerk_mag),Accelerometer (derivative),m/s³,variability of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__var,(1/N)·Σ(jerk_mag−μ)²,Accelerometer (derivative),(m/s³)²,variability (squared units) of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__min,min(jerk_mag),Accelerometer (derivative),m/s³,most negative excursion of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__max,max(jerk_mag),Accelerometer (derivative),m/s³,largest excursion of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__range,max(jerk_mag)−min(jerk_mag),Accelerometer (derivative),m/s³,peak-to-peak swing of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__rms,√((1/N)·Σjerk_mag²),Accelerometer (derivative),m/s³,overall intensity of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__iqr,Q3(jerk_mag)−Q1(jerk_mag),Accelerometer (derivative),m/s³,robust spread of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__skew,E[(jerk_mag−μ)³]/σ³,Accelerometer (derivative),,asymmetry of the distribution of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__kurt,E[(jerk_mag−μ)⁴]/σ⁴ − 3,Accelerometer (derivative),,spikiness / heavy tails of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+jerk_mag__energy,(1/N)·Σjerk_mag²,Accelerometer (derivative),(m/s³)²,mean signal power of jerk_mag,Abrupt manoeuvres produce rapid changes in acceleration,True
+acc__sma,(1/N)·Σ(|x|+|y|+|z|),Accelerometer,m/s²,overall motion intensity across axes,Harsh acceleration/braking/cornering changes linear acceleration level and variability,False
+gyro__sma,(1/N)·Σ(|x|+|y|+|z|),Gyroscope,rad/s,overall motion intensity across axes,Sharp turns and lane changes raise angular velocity,False

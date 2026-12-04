@@ -47,21 +47,27 @@ MODEL_ORDER = ["LogisticRegression", "KNN", "SVM", "RandomForest", "XGBoost"]
 
 
 # =========================================================================== data
-@lru_cache(maxsize=1)
-def labelled_signals() -> pd.DataFrame:
-    """Processed (cleaned, 10 Hz, filtered, derived) labelled signals."""
+_DEFAULT = object()
+
+
+@lru_cache(maxsize=8)
+def labelled_signals(lowpass_cutoff_hz=_DEFAULT) -> pd.DataFrame:
+    """Processed (cleaned, 10 Hz, filtered, derived) labelled signals.
+    ``lowpass_cutoff_hz`` defaults to ``config.LOWPASS_CUTOFF_HZ``; None disables filtering."""
+    cutoff = config.LOWPASS_CUTOFF_HZ if lowpass_cutoff_hz is _DEFAULT else lowpass_cutoff_hz
     raw = data_loader.load_nazirkar()
     proc, _ = preprocessing.prepare_labelled(raw)
     # filtering runs over each gap-free stretch of a trip (the physical signal is continuous
     # across label boundaries); windows are later cut inside label segments only
     proc["segment"] = proc["recording_id"] + "_" + proc["segment"].astype(str)
-    return signal_processing.process_frame(proc, accel_includes_gravity=False)
+    return signal_processing.process_frame(proc, accel_includes_gravity=False, lowpass_cutoff_hz=cutoff)
 
 
-def build_dataset(window_s: float, feature_set: str = "all") -> tuple[pd.DataFrame, pd.DataFrame]:
+def build_dataset(window_s: float, feature_set: str = "all",
+                  lowpass_cutoff_hz=_DEFAULT) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(X, meta) for one window size. ``meta`` holds groups, labels, times and the mean GPS
     speed per window. Speed is used only for the confound analysis, never as a feature."""
-    sig = labelled_signals()
+    sig = labelled_signals(lowpass_cutoff_hz)
     win = windowing.make_windows(sig, windowing.WindowConfig(window_s),
                                  ["recording_id", "segment", "segment_uid"])
     X = feature_extraction.extract_features(sig, win, feature_set)
