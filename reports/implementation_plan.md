@@ -1,5 +1,7 @@
 # SmartDrive AI — Implementation Plan (v0, awaiting approval)
 
+> **Historical document (Phase 0).** This plan predates the dataset decision. The project was implemented as a **binary Normal/Aggressive** classifier on the Nazirkar (2021) dataset; see `reports/dataset_feasibility_report.md` §13 and `reports/methodology.md`. The three-class and 'split concatenated sessions' items below were superseded.
+
 Read `reports/dataset_feasibility_report.md` first. **The Mendeley dataset ships no behaviour labels.** This plan is written so that everything except the label source is fixed. The *labelled training dataset* (§6, "Label source") is the one decision left open.
 
 ## 1. Understanding of SmartDrive AI

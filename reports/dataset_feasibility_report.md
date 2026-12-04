@@ -143,7 +143,7 @@ Not acceptable under the project rules: treating `S`/`R` suffixes, Driver number
 * Gyroscope: `gyro_y` correlates with the GPS heading rate (r = −0.64 / −0.73) with slope ≈ −0.6 to −0.9 rad/s per unit, so the unit is **rad/s**, with y as the yaw axis (phone upright on the dashboard). The Wawage phone lay flat, so **the axes are not comparable across datasets**.
 * `Speed` is in m/s: distance 2,074 m over 666 s gives 3.1 m/s, against a mean `Speed` of 4.0.
 
-**Label granularity: segment-level, not per trip.** The label switches 15 times, giving 16 contiguous segments (8 normal, 8 aggressive) of 16–210 s. One "normal" segment runs straight from the end of trip 2 into the start of trip 1, so the labels were evidently applied after merging. 5,805 rows are normal (40.7 %) and 8,444 aggressive (59.3 %). Nothing documents how segments were labelled (instructed manoeuvres or post-hoc judgement).
+**Label granularity: segment-level, not per trip.** The label switches 15 times, giving 16 contiguous segments (8 normal, 8 aggressive) of 16–210 s. *(Phase 1 note: the run that crosses the trip boundary is split at the boundary, giving the **17 segments, 9 normal and 8 aggressive, 14–210 s**, used everywhere else in the project.)* One "normal" segment runs straight from the end of trip 2 into the start of trip 1, so the labels were evidently applied after merging. 5,805 rows are normal (40.7 %) and 8,444 aggressive (59.3 %). Nothing documents how segments were labelled (instructed manoeuvres or post-hoc judgement).
 
 **Critical confound: label ≈ vehicle moving vs stopped.**
 
@@ -171,7 +171,7 @@ I added its host (www.robesafe.uah.es) to this environment's allow-list, but the
 | Accelerometer + gyroscope | ✅ raw accel (with gravity) + gyro (rad/s) | ✅ linear accel + gyro (rad/s) | accel + orientation; raw gyro doubtful |
 | Behaviour labels | ❌ none | ✅ binary, **segment-level** | ✅ 3 states, trip-level (reported) |
 | Independent groups | 6 usable sessions, no driver mapping | 2 trips, 16 segments, 1 driver | 6 drivers (reported) |
-| Effective sampling | ~30 Hz (Driver sessions); fragmented 100 Hz bursts (Daywise) | 10 Hz, very regular | 10 Hz accel (reported) |
+| Effective sampling | ~30 Hz (Driver sessions); fragmented 100 Hz bursts (Daywise); *only the first 1–3 min genuine (§6a)* | 10 Hz, very regular | 10 Hz accel (reported) |
 | Data quality | poor: 63–97 % duplicate rows; only the first 1–3 min of each recording is genuine (§6a) | good | unknown |
 | Main threat to validity | no ground truth | **label confounded with moving/stopped**; single driver | not obtainable here; no gyro |
 
