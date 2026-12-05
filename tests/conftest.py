@@ -22,14 +22,19 @@ from src import config  # noqa: E402
 HAS_LABELLED = (config.NAZIRKAR_DIR / "3_FinalDatasetCsv.csv").exists()
 HAS_FIELD = (config.WAWAGE_DIR / "Driver-1").exists()
 HAS_MODEL = config.MODEL_BUNDLE_PATH.exists()
+HAS_UAH = (config.RAW_DIR / "uah_driveset" / "UAH-DRIVESET-v1" / "D1").exists()
+HAS_FERREIRA = (config.RAW_DIR / "ferreira_2017" / "16" / "groundTruth.csv").exists()
 
 needs_labelled = pytest.mark.skipif(not HAS_LABELLED, reason="labelled dataset not downloaded")
 needs_field = pytest.mark.skipif(not HAS_FIELD, reason="field dataset not downloaded")
 needs_model = pytest.mark.skipif(not HAS_MODEL, reason="model bundle not trained")
+needs_uah = pytest.mark.skipif(not HAS_UAH, reason="UAH-DriveSet not downloaded (licence required)")
+needs_ferreira = pytest.mark.skipif(not HAS_FERREIRA, reason="Ferreira 2017 dataset not downloaded")
 
 
-def synthetic_trip(duration_s: float = 60.0, fs: float = 10.0, gravity: bool = False, seed: int = 0) -> pd.DataFrame:
-    """Canonical trip frame with smooth pseudo-motion plus noise (test fixture)."""
+def synthetic_trip(duration_s: float = 180.0, fs: float = 10.0, gravity: bool = True, seed: int = 0) -> pd.DataFrame:
+    """Canonical trip frame with smooth pseudo-motion plus noise (test fixture).
+    ``gravity=True`` (default) mimics a raw accelerometer, which the deployed v2 model requires."""
     rng = np.random.default_rng(seed)
     t = np.arange(0, duration_s, 1 / fs)
     ax = 0.8 * np.sin(2 * np.pi * 0.2 * t) + 0.1 * rng.standard_normal(len(t))

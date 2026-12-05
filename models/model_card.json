@@ -1,118 +1,173 @@
 {
+  "pipeline_version": 2,
   "model_version": "1.0.0",
-  "algorithm": "LogisticRegression",
-  "trained_at": "2026-12-04T19:36:27+00:00",
-  "feature_set": "orientation_invariant",
+  "algorithm": "SVM",
+  "trained_at": "2026-12-05T13:43:51+00:00",
+  "feature_set": "motion_fusion",
   "feature_names": [
-    "acc_mag__mean",
-    "acc_mag__median",
-    "acc_mag__std",
-    "acc_mag__var",
-    "acc_mag__min",
-    "acc_mag__max",
-    "acc_mag__range",
-    "acc_mag__rms",
-    "acc_mag__iqr",
-    "acc_mag__skew",
-    "acc_mag__kurt",
-    "acc_mag__energy",
-    "gyro_mag__mean",
-    "gyro_mag__median",
-    "gyro_mag__std",
-    "gyro_mag__var",
-    "gyro_mag__min",
-    "gyro_mag__max",
-    "gyro_mag__range",
-    "gyro_mag__rms",
-    "gyro_mag__iqr",
-    "gyro_mag__skew",
-    "gyro_mag__kurt",
-    "gyro_mag__energy",
-    "jerk_mag__mean",
-    "jerk_mag__median",
-    "jerk_mag__std",
-    "jerk_mag__var",
-    "jerk_mag__min",
-    "jerk_mag__max",
-    "jerk_mag__range",
-    "jerk_mag__rms",
-    "jerk_mag__iqr",
-    "jerk_mag__skew",
-    "jerk_mag__kurt",
-    "jerk_mag__energy"
+    "a_h__mean",
+    "a_h__std",
+    "a_h__p95",
+    "a_h__max",
+    "a_h__frac_firm",
+    "a_h__frac_harsh",
+    "a_h__peaks_per_min",
+    "jerk_h__rms",
+    "jerk_h__p95",
+    "a_v__std",
+    "a_v__p95abs",
+    "yaw_rate__meanabs",
+    "yaw_rate__std",
+    "yaw_rate__p95abs",
+    "yaw_rate__frac_turn",
+    "w_mag__mean",
+    "w_mag__p95"
   ],
   "class_names": {
     "0": "Normal",
     "1": "Aggressive"
   },
   "window_config": {
-    "window_s": 10.0,
+    "window_s": 60.0,
     "overlap": 0.5,
     "fs": 10.0,
-    "size": 100,
-    "step": 50
+    "size": 600,
+    "step": 300
   },
   "preprocessing_config": {
     "target_hz": 10.0,
     "max_interp_gap_s": 0.5,
     "min_segment_s": 2.0,
-    "gravity_cutoff_hz": 0.3,
+    "gravity_cutoff_hz": 0.05,
     "lowpass_cutoff_hz": 2.0,
     "filter_order": 4,
-    "accel_input": "linear acceleration (gravity removed) in m/s^2",
+    "accel_input": "raw accelerometer incl. gravity (m/s^2) required; linear-only input is refused",
     "gyro_input": "rad/s"
   },
   "training_config": {
     "selection": {
-      "window_s": 10.0,
-      "feature_set": "orientation_invariant",
-      "model": "LogisticRegression",
-      "val_macro_f1": 0.9005776637578108,
-      "best_overall": {
-        "window_s": 10.0,
-        "feature_set": "all",
-        "model": "LogisticRegression",
-        "val_macro_f1": 0.9062346536154853
-      }
+      "window_s": 60.0,
+      "model": "SVM",
+      "features": "fusion",
+      "val_macro_f1": 0.8204079455118566
     },
     "final_hyperparameters": {
-      "clf__C": 0.01
+      "clf__estimator__C": 10.0,
+      "clf__estimator__gamma": "scale"
     },
-    "final_cv_macro_f1": 0.8409520621511449,
-    "protocol": "nested leave-one-trip-out (outer) x StratifiedGroupKFold by segment (inner)",
+    "final_cv_macro_f1": 0.8254459457382249,
+    "protocol": "nested leave-one-driver-out (outer, 6 drivers) x leave-one-driver-out GridSearchCV (inner)",
     "random_state": 42
   },
   "dataset": {
-    "name": "Phone sensor data while driving a car and normal or aggressive driving behaviour classification",
-    "author": "Shardul Nazirkar",
-    "doi": "10.17632/5stn873wft.1",
-    "version": 1,
-    "licence": "CC BY 4.0"
+    "name": "UAH-DriveSet",
+    "citation": "Romera, Bergasa & Arroyo (2016), IEEE ITSC, pp. 387-392",
+    "url": "http://www.robesafe.uah.es/personal/eduardo.romera/uah-driveset/",
+    "licence": "non-commercial research/teaching; no redistribution of data",
+    "classes_used": "NORMAL vs AGGRESSIVE trips (DROWSY excluded)",
+    "drivers": 6,
+    "trips": 28
   },
   "metrics": {
-    "validation_macro_f1": 0.9005776637578108,
-    "test_leave_one_trip_out": {
-      "test_accuracy": 0.803088803088803,
-      "test_balanced_accuracy": 0.7877794429873861,
-      "test_macro_f1": 0.7911191232980692,
-      "test_weighted_f1": 0.801737387628559,
-      "test_precision_normal": 0.7684210526315789,
-      "test_recall_normal": 0.7156862745098039,
-      "test_f1_normal": 0.7411167512690355,
-      "test_support_normal": 102,
-      "test_precision_aggressive": 0.823170731707317,
-      "test_recall_aggressive": 0.8598726114649682,
-      "test_f1_aggressive": 0.8411214953271028,
-      "test_support_aggressive": 157,
-      "test_tn": 73,
-      "test_fp": 29,
-      "test_fn": 22,
-      "test_tp": 135,
-      "test_roc_auc": 0.8561258898463845,
-      "test_macro_f1_fold_mean": 0.7925934519897397,
-      "test_macro_f1_fold_std": 0.024033523546090396,
-      "test_macro_f1_folds": "[0.7686, 0.8166]"
+    "validation_macro_f1": 0.8204079455118566,
+    "test_leave_one_driver_out": {
+      "accuracy": 0.8460388639760837,
+      "balanced_accuracy": 0.8238980244375927,
+      "macro_f1": 0.831582935145242,
+      "roc_auc": 0.8633474173042519,
+      "recall_aggressive": 0.7341269841269841,
+      "precision_aggressive": 0.8371040723981901
     },
-    "note": "Test metrics are pooled over the two leave-one-trip-out folds."
+    "speed_matched_macro_f1": 0.8395480085526685,
+    "trip_level": {
+      "accuracy": 0.9285714285714286,
+      "balanced_accuracy": 0.9090909090909092,
+      "macro_f1": 0.9222222222222223,
+      "weighted_f1": 0.926984126984127,
+      "precision_normal": 0.8947368421052632,
+      "recall_normal": 1.0,
+      "f1_normal": 0.9444444444444444,
+      "support_normal": 17,
+      "precision_aggressive": 1.0,
+      "recall_aggressive": 0.8181818181818182,
+      "f1_aggressive": 0.9,
+      "support_aggressive": 11,
+      "tn": 17,
+      "fp": 0,
+      "fn": 2,
+      "tp": 9,
+      "roc_auc": 1.0
+    },
+    "note": "Window-level test metrics pooled over the 6 held-out drivers."
+  },
+  "training_feature_range": {
+    "a_h__mean": [
+      0.12479860320665784,
+      0.9138217401670977
+    ],
+    "a_h__std": [
+      0.07348491762914248,
+      0.5215800702006141
+    ],
+    "a_h__p95": [
+      0.26232793201895577,
+      1.9014987890955897
+    ],
+    "a_h__max": [
+      0.41539198011328227,
+      3.901626730050982
+    ],
+    "a_h__frac_firm": [
+      0.0,
+      0.041666666666666664
+    ],
+    "a_h__frac_harsh": [
+      0.0,
+      0.008333333333333333
+    ],
+    "a_h__peaks_per_min": [
+      0.0,
+      6.0
+    ],
+    "jerk_h__rms": [
+      0.7547619980666447,
+      3.268667467266255
+    ],
+    "jerk_h__p95": [
+      1.3197298320120183,
+      6.618539069491028
+    ],
+    "a_v__std": [
+      0.1152467305430538,
+      0.4543377880112508
+    ],
+    "a_v__p95abs": [
+      0.23847554090078588,
+      1.012328244820049
+    ],
+    "yaw_rate__meanabs": [
+      0.002334152874677565,
+      0.31359358122642134
+    ],
+    "yaw_rate__std": [
+      0.003011253879888685,
+      1.6626865289565367
+    ],
+    "yaw_rate__p95abs": [
+      0.005832922107885124,
+      1.4971640579631547
+    ],
+    "yaw_rate__frac_turn": [
+      0.0,
+      0.285
+    ],
+    "w_mag__mean": [
+      0.01086354373115722,
+      0.34076232011396446
+    ],
+    "w_mag__p95": [
+      0.020914386432006517,
+      1.4972622979305261
+    ]
   }
 }

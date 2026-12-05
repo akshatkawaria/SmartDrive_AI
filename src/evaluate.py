@@ -1,4 +1,6 @@
-"""Evaluation metrics, result tables, figures and validity analyses.
+"""LEGACY pipeline v1 (Nazirkar 2021) evaluation; metric helpers are shared with v2.
+
+Evaluation metrics, result tables, figures and validity analyses.
 
 All numbers come from real held-out predictions written by ``src.train``
 (``reports/test_predictions.parquet``). Test metrics are **pooled** over the two
@@ -144,9 +146,9 @@ def moving_only_training(window_s: float = 2.0, models=("LogisticRegression", "R
 
 # =========================================================================== figures
 def _save(fig, name: str):
-    config.FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    config.LEGACY_FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
-    fig.savefig(config.FIGURES_DIR / name, dpi=150, bbox_inches="tight")
+    fig.savefig(config.LEGACY_FIGURES_DIR / name, dpi=150, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -189,7 +191,7 @@ def plot_classwise(summary: pd.DataFrame, window_s: float, feature_set: str):
     for ax in g.axes.flat:
         ax.tick_params(axis="x", rotation=20)
         ax.set_ylim(0, 1.05)
-    g.figure.savefig(config.FIGURES_DIR / "classwise_precision_recall.png", dpi=150, bbox_inches="tight")
+    g.figure.savefig(config.LEGACY_FIGURES_DIR / "classwise_precision_recall.png", dpi=150, bbox_inches="tight")
     plt.close(g.figure)
 
 
@@ -257,7 +259,7 @@ def plot_confound(meta: pd.DataFrame, preds_sel: pd.DataFrame):
 
 
 # =========================================================================== explainability
-def explain(selection: dict, summary_dir=config.REPORTS_DIR) -> dict:
+def explain(selection: dict, summary_dir=config.LEGACY_REPORTS_DIR) -> dict:
     """Impurity and permutation importance (on held-out trips) for tree models at the
     selected window size, and SHAP for the deployed model if it is tree-based."""
     from sklearn.inspection import permutation_importance
@@ -331,7 +333,7 @@ def shap_summary(bundle: dict, X: pd.DataFrame):
     fig = plt.gcf()
     _save(fig, "shap_summary.png")
     mean_abs = pd.Series(np.abs(sv).mean(axis=0), index=Xt.columns).sort_values(ascending=False)
-    mean_abs.rename("mean_abs_shap").to_csv(config.REPORTS_DIR / "shap_importance.csv")
+    mean_abs.rename("mean_abs_shap").to_csv(config.LEGACY_REPORTS_DIR / "shap_importance.csv")
     return mean_abs
 
 
@@ -339,10 +341,10 @@ def shap_summary(bundle: dict, X: pd.DataFrame):
 def main() -> None:
     import joblib
     from .train import build_dataset
-    folds = pd.read_csv(config.REPORTS_DIR / "model_results_by_fold.csv")
-    preds = pd.read_parquet(config.REPORTS_DIR / "test_predictions.parquet")
-    summary = pd.read_csv(config.REPORTS_DIR / "model_results.csv")
-    bundle = joblib.load(config.MODEL_BUNDLE_PATH)
+    folds = pd.read_csv(config.LEGACY_REPORTS_DIR / "model_results_by_fold.csv")
+    preds = pd.read_parquet(config.LEGACY_REPORTS_DIR / "test_predictions.parquet")
+    summary = pd.read_csv(config.LEGACY_REPORTS_DIR / "model_results.csv")
+    bundle = joblib.load(config.LEGACY_MODEL_BUNDLE_PATH)
     sel = bundle["training_config"]["selection"]
     w, fs_name, model = sel["window_s"], sel["feature_set"], sel["model"]
 
@@ -369,7 +371,7 @@ def main() -> None:
     explain(sel)
     X, _ = build_dataset(w, fs_name)
     analyses["top_shap_features"] = shap_summary(bundle, X).head(10).round(4).to_dict()
-    (config.REPORTS_DIR / "analysis_results.json").write_text(json.dumps(analyses, indent=2, default=float))
+    (config.LEGACY_REPORTS_DIR / "analysis_results.json").write_text(json.dumps(analyses, indent=2, default=float))
     print(json.dumps({k: v for k, v in analyses.items() if k != "classification_report"}, indent=2, default=float))
     print(analyses["classification_report"])
 

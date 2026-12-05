@@ -1,0 +1,6 @@
+{
+  "window_s": 60.0,
+  "model": "SVM",
+  "features": "fusion",
+  "val_macro_f1": 0.8204079455118566
+}

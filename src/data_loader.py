@@ -223,3 +223,152 @@ def read_text_upload(data: bytes) -> io.StringIO:
         return io.StringIO(data.decode("utf-8-sig"))
     except UnicodeDecodeError as exc:
         raise DataFormatError("The file is not UTF-8 text") from exc
+
+
+# =========================================================================== Ferreira Júnior et al. (2017)
+FERREIRA_DIR = config.RAW_DIR / "ferreira_2017"
+FERREIRA_EVENTS = {
+    # Portuguese event code -> (English name, aggressive?)  (dataset README)
+    "evento_nao_agressivo": ("non-aggressive event", 0),
+    "freada_agressiva": ("aggressive braking", 1),
+    "aceleracao_agressiva": ("aggressive acceleration", 1),
+    "curva_esquerda_agressiva": ("aggressive left turn", 1),
+    "curva_direita_agressiva": ("aggressive right turn", 1),
+    "troca_faixa_esquerda_agressiva": ("aggressive left lane change", 1),
+    "troca_faixa_direita_agressiva": ("aggressive right lane change", 1),
+}
+
+
+def load_ferreira_trip(trip: str, raw_dir: Path = FERREIRA_DIR) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One Ferreira Júnior et al. (2017) trip -> (sensor frame, events).
+
+    Sensor frame: ``t`` (s since the app's first collection, the origin of the event times),
+    ``ax..az`` = *raw* accelerometer incl. gravity (m/s², Earth frame, z up) and ``gx..gz``
+    (rad/s, Earth frame), matched on the shared ``uptimeNanos`` clock.
+    Events: ``event``, ``event_name``, ``aggressive``, ``t_start``, ``t_end`` (ground truth
+    from video annotation; time between events is **not** labelled).
+    """
+    import json
+    folder = Path(raw_dir) / str(trip)
+    meta = json.loads((folder / "viagem.json").read_text())
+    t0 = meta["firstCollectionUptimeNanos"]
+    acc = pd.read_csv(folder / "acelerometro_terra.csv")
+    gyr = pd.read_csv(folder / "giroscopio_terra.csv")
+    ta = (acc["uptimeNanos"].to_numpy(np.int64) - t0) / 1e9
+    tg = (gyr["uptimeNanos"].to_numpy(np.int64) - t0) / 1e9
+    # gyroscope interpolated onto accelerometer timestamps (both ~51 Hz, separate clocks ticks)
+    order = np.argsort(tg)
+    out = pd.DataFrame({config.TIME_COL: ta})
+    for src, dst in zip("xyz", config.ACC_COLS):
+        out[dst] = acc[src].to_numpy(float)
+    for src, dst in zip("xyz", config.GYRO_COLS):
+        out[dst] = np.interp(ta, tg[order], gyr[src].to_numpy(float)[order], left=np.nan, right=np.nan)
+    out = out.dropna().sort_values(config.TIME_COL).reset_index(drop=True)
+    ev = pd.read_csv(folder / "groundTruth.csv", skipinitialspace=True)
+    ev.columns = [c.strip() for c in ev.columns]
+    ev = ev.rename(columns={"evento": "event", "inicio": "t_start", "fim": "t_end"})
+    unknown = set(ev["event"]) - set(FERREIRA_EVENTS)
+    if unknown:
+        raise DataFormatError(f"unknown Ferreira event codes: {sorted(unknown)}")
+    ev["event_name"] = ev["event"].map(lambda e: FERREIRA_EVENTS[e][0])
+    ev["aggressive"] = ev["event"].map(lambda e: FERREIRA_EVENTS[e][1]).astype(int)
+    ev.insert(0, "trip", str(trip))
+    return out, ev.sort_values("t_start").reset_index(drop=True)
+
+
+def list_ferreira_trips(raw_dir: Path = FERREIRA_DIR) -> list[str]:
+    return sorted(p.name for p in Path(raw_dir).iterdir() if (p / "groundTruth.csv").exists()) \
+        if Path(raw_dir).exists() else []
+
+
+# =========================================================================== UAH-DriveSet (Romera et al., 2016)
+UAH_DIR = config.RAW_DIR / "uah_driveset" / "UAH-DRIVESET-v1"
+UAH_BEHAVIOURS = ("NORMAL", "AGGRESSIVE", "DROWSY")
+G0 = 9.80665
+
+
+def list_uah_trips(root: Path = UAH_DIR) -> pd.DataFrame:
+    """One row per trip folder ``Date-Distance-Driver-Behaviour-Road``.
+
+    ``behaviour`` is the behaviour the driver was *instructed* to perform for the whole
+    trip (the dataset's ground truth). NORMAL1/NORMAL2 are two normal repetitions."""
+    rows = []
+    for d in sorted(Path(root).glob("D*/*")):
+        if not (d / "RAW_ACCELEROMETERS.txt").exists():
+            continue
+        date, dist, driver, beh, road = d.name.split("-")
+        base = beh.rstrip("0123456789")
+        if base not in UAH_BEHAVIOURS:
+            raise DataFormatError(f"unexpected UAH behaviour in {d.name}")
+        rows.append(dict(trip_id=d.name, driver=driver, behaviour=base, repetition=beh,
+                         road=road, distance_km=int(dist.rstrip("km")), start=date, path=str(d)))
+    return pd.DataFrame(rows)
+
+
+def load_uah_trip(path: FileLike) -> pd.DataFrame:
+    """UAH trip -> 10 Hz frame.
+
+    RAW_ACCELEROMETERS.txt columns (reader tool + verification in reports/dataset_documentation.md):
+    t (s), activation flag (speed > 50 km/h; NOT used), acc x/y/z (g), acc x/y/z Kalman-filtered (g),
+    roll, pitch, yaw. The reader tool labels the angles "degrees" but their ranges (|yaw| ≤ π)
+    show they are **radians**. Acceleration is the phone's user acceleration (gravity removed)
+    in the device frame. GPS speed (1 Hz, km/h) is interpolated for analysis only.
+
+    Returns columns: t, ax, ay, az (m/s², raw, device frame), grav_x/y/z (unit gravity
+    direction in the device frame from roll/pitch), roll, pitch, yaw (rad, yaw unwrapped),
+    speed (m/s, analysis only).
+    """
+    p = Path(path)
+    a = np.loadtxt(p / "RAW_ACCELEROMETERS.txt", ndmin=2)
+    g = np.loadtxt(p / "RAW_GPS.txt", ndmin=2)
+    if a.shape[1] < 11:
+        raise DataFormatError(f"{p.name}: RAW_ACCELEROMETERS has {a.shape[1]} columns, expected ≥ 11")
+    a = a[np.isfinite(a[:, [0, 2, 3, 4, 8, 9, 10]]).all(axis=1)]
+    a = a[np.r_[True, np.diff(a[:, 0]) > 0]]
+    roll, pitch = a[:, 8], a[:, 9]
+    out = pd.DataFrame({
+        config.TIME_COL: a[:, 0],
+        "ax": a[:, 2] * G0, "ay": a[:, 3] * G0, "az": a[:, 4] * G0,
+        # gravity direction in the device frame for iOS attitude R = Rz(yaw)·Rx(pitch)·Ry(roll):
+        # R^T·(0,0,-1) = (sin r cos p, -sin p, -cos r cos p)
+        "grav_x": np.sin(roll) * np.cos(pitch), "grav_y": -np.sin(pitch), "grav_z": -np.cos(roll) * np.cos(pitch),
+        "roll": roll, "pitch": pitch, "yaw": np.unwrap(a[:, 10]),
+    })
+    g = g[np.isfinite(g[:, :2]).all(axis=1)]
+    g = g[np.r_[True, np.diff(g[:, 0]) > 0]] if len(g) else g
+    out["speed"] = (np.interp(out[config.TIME_COL], g[:, 0], g[:, 1], left=np.nan, right=np.nan) / 3.6
+                    if len(g) > 1 else np.nan)
+    return out
+
+
+def uah_to_canonical(frame: pd.DataFrame) -> pd.DataFrame:
+    """Convert a ``load_uah_trip`` frame into the canonical *upload* format (raw accelerometer
+    incl. gravity + 3-axis gyroscope), so UAH trips go through exactly the same inference
+    pipeline (``predict.process_trip``) as user uploads.
+
+    * Raw accelerometer = user acceleration + g0·ĝ, with ĝ the gravity direction from the
+      phone's own attitude (this is how iOS composes the raw accelerometer).
+    * UAH has no gyroscope rates. A 3-axis rate vector is reconstructed from the attitude-angle
+      rates: ``ω = (dyaw/dt)·ĝ + (droll/dt)·e1 + (dpitch/dt)·e2`` with e1, e2 ⟂ ĝ. It reproduces
+      exactly the two quantities the model uses, the rotation about the vertical (``ω·ĝ``)
+      and the Euler-rate norm (an approximation of |ω|); its split across the two horizontal
+      axes is arbitrary and unused.
+    """
+    t = frame[config.TIME_COL].to_numpy(float)
+    gh = frame[["grav_x", "grav_y", "grav_z"]].to_numpy(float)
+    gh = gh / np.linalg.norm(gh, axis=1, keepdims=True)
+    lin = frame[["ax", "ay", "az"]].to_numpy(float)
+    raw = lin + G0 * gh
+    rates = np.gradient(frame[["roll", "pitch", "yaw"]].to_numpy(float), t, axis=0)
+    ref = np.tile([0.0, 0.0, 1.0], (len(gh), 1))
+    near = np.abs(gh @ np.array([0.0, 0.0, 1.0])) > 0.9
+    ref[near] = [0.0, 1.0, 0.0]
+    e1 = np.cross(gh, ref)
+    e1 /= np.linalg.norm(e1, axis=1, keepdims=True)
+    e2 = np.cross(gh, e1)
+    omega = rates[:, [2]] * gh + rates[:, [0]] * e1 + rates[:, [1]] * e2
+    out = pd.DataFrame({config.TIME_COL: t})
+    out[config.ACC_COLS] = raw
+    out[config.GYRO_COLS] = omega
+    out["speed"] = frame["speed"].to_numpy(float)
+    return out

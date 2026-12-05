@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from conftest import HAS_MODEL, needs_labelled, needs_model, synthetic_trip, to_upload_csv
+from conftest import HAS_MODEL, needs_labelled, needs_model, needs_uah, synthetic_trip, to_upload_csv
 from src import config, data_loader, predict, risk, validation
 from src.predict import ModelLoadError
 
@@ -14,7 +14,7 @@ from src.predict import ModelLoadError
 def test_validation_accepts_good_trip(trip_df):
     rep = validation.validate_trip(trip_df)
     assert rep.ok and rep.stats["estimated_hz"] == pytest.approx(10, rel=0.01)
-    assert rep.stats["duration_s"] == pytest.approx(59.9)
+    assert rep.stats["duration_s"] == pytest.approx(179.9)
 
 
 def test_validation_too_few_readings():
@@ -170,16 +170,40 @@ def test_cli_and_gui_paths_agree(bundle, tmp_path, capsys):
 
 
 @needs_model
-@needs_labelled
-def test_labelled_trip_reproduces_final_model_features(bundle):
-    """Inference on a labelled trip CSV yields the same features as the training pipeline."""
-    from src.train import build_dataset
-    X_train, meta = build_dataset(bundle["window_config"]["window_s"], bundle["feature_set"])
-    trip = data_loader.read_trip_csv(config.NAZIRKAR_DIR / "1_20210317_184512.csv")
-    res = predict.predict_trip(trip, bundle)
-    a = X_train[meta.recording_id == "trip_1845"].iloc[0]
-    b = res.features.iloc[0]
+@needs_uah
+def test_uah_trip_through_upload_path_reproduces_training_features(bundle):
+    """A UAH trip analysed like an upload yields exactly the training features (one shared code path)."""
+    from src import uah_pipeline
+    w = bundle["window_config"]["window_s"]
+    X_train, meta = uah_pipeline.window_dataset(w)
+    tid = meta.trip_id.iloc[0]
+    row = data_loader.list_uah_trips().set_index("trip_id").loc[tid]
+    canon = data_loader.uah_to_canonical(data_loader.load_uah_trip(row.path))
+    res = predict.predict_trip(canon[[config.TIME_COL, *config.SENSOR_COLS]], bundle, accel="raw", validate=False)
+    a = X_train[meta.trip_id == tid][bundle["feature_names"]].reset_index(drop=True)
+    b = res.features.reset_index(drop=True)
+    assert len(a) == len(b)
     np.testing.assert_allclose(a.values, b.values, rtol=1e-6, atol=1e-9)
+
+
+@needs_model
+def test_linear_only_accelerometer_is_refused_with_explanation(bundle):
+    with pytest.raises(validation.TripValidationError, match="gravity"):
+        predict.predict_trip(synthetic_trip(gravity=False), bundle)
+
+
+def test_legacy_bundle_still_loads():
+    if not config.LEGACY_MODEL_BUNDLE_PATH.exists():
+        pytest.skip("legacy bundle absent")
+    b = predict.load_bundle(config.LEGACY_MODEL_BUNDLE_PATH)
+    assert b.get("pipeline_version", 1) == 1 and len(b["feature_names"]) == 36
+
+
+@needs_model
+def test_deployed_bundle_is_pipeline_v2(bundle):
+    assert bundle["pipeline_version"] == 2
+    assert all("speed" not in f for f in bundle["feature_names"])
+    assert bundle["dataset"]["name"] == "UAH-DriveSet"
 
 
 @needs_model

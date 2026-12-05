@@ -1,0 +1,118 @@
+{
+  "model_version": "1.0.0",
+  "algorithm": "LogisticRegression",
+  "trained_at": "2026-12-04T19:36:27+00:00",
+  "feature_set": "orientation_invariant",
+  "feature_names": [
+    "acc_mag__mean",
+    "acc_mag__median",
+    "acc_mag__std",
+    "acc_mag__var",
+    "acc_mag__min",
+    "acc_mag__max",
+    "acc_mag__range",
+    "acc_mag__rms",
+    "acc_mag__iqr",
+    "acc_mag__skew",
+    "acc_mag__kurt",
+    "acc_mag__energy",
+    "gyro_mag__mean",
+    "gyro_mag__median",
+    "gyro_mag__std",
+    "gyro_mag__var",
+    "gyro_mag__min",
+    "gyro_mag__max",
+    "gyro_mag__range",
+    "gyro_mag__rms",
+    "gyro_mag__iqr",
+    "gyro_mag__skew",
+    "gyro_mag__kurt",
+    "gyro_mag__energy",
+    "jerk_mag__mean",
+    "jerk_mag__median",
+    "jerk_mag__std",
+    "jerk_mag__var",
+    "jerk_mag__min",
+    "jerk_mag__max",
+    "jerk_mag__range",
+    "jerk_mag__rms",
+    "jerk_mag__iqr",
+    "jerk_mag__skew",
+    "jerk_mag__kurt",
+    "jerk_mag__energy"
+  ],
+  "class_names": {
+    "0": "Normal",
+    "1": "Aggressive"
+  },
+  "window_config": {
+    "window_s": 10.0,
+    "overlap": 0.5,
+    "fs": 10.0,
+    "size": 100,
+    "step": 50
+  },
+  "preprocessing_config": {
+    "target_hz": 10.0,
+    "max_interp_gap_s": 0.5,
+    "min_segment_s": 2.0,
+    "gravity_cutoff_hz": 0.3,
+    "lowpass_cutoff_hz": 2.0,
+    "filter_order": 4,
+    "accel_input": "linear acceleration (gravity removed) in m/s^2",
+    "gyro_input": "rad/s"
+  },
+  "training_config": {
+    "selection": {
+      "window_s": 10.0,
+      "feature_set": "orientation_invariant",
+      "model": "LogisticRegression",
+      "val_macro_f1": 0.9005776637578108,
+      "best_overall": {
+        "window_s": 10.0,
+        "feature_set": "all",
+        "model": "LogisticRegression",
+        "val_macro_f1": 0.9062346536154853
+      }
+    },
+    "final_hyperparameters": {
+      "clf__C": 0.01
+    },
+    "final_cv_macro_f1": 0.8409520621511449,
+    "protocol": "nested leave-one-trip-out (outer) x StratifiedGroupKFold by segment (inner)",
+    "random_state": 42
+  },
+  "dataset": {
+    "name": "Phone sensor data while driving a car and normal or aggressive driving behaviour classification",
+    "author": "Shardul Nazirkar",
+    "doi": "10.17632/5stn873wft.1",
+    "version": 1,
+    "licence": "CC BY 4.0"
+  },
+  "metrics": {
+    "validation_macro_f1": 0.9005776637578108,
+    "test_leave_one_trip_out": {
+      "test_accuracy": 0.803088803088803,
+      "test_balanced_accuracy": 0.7877794429873861,
+      "test_macro_f1": 0.7911191232980692,
+      "test_weighted_f1": 0.801737387628559,
+      "test_precision_normal": 0.7684210526315789,
+      "test_recall_normal": 0.7156862745098039,
+      "test_f1_normal": 0.7411167512690355,
+      "test_support_normal": 102,
+      "test_precision_aggressive": 0.823170731707317,
+      "test_recall_aggressive": 0.8598726114649682,
+      "test_f1_aggressive": 0.8411214953271028,
+      "test_support_aggressive": 157,
+      "test_tn": 73,
+      "test_fp": 29,
+      "test_fn": 22,
+      "test_tp": 135,
+      "test_roc_auc": 0.8561258898463845,
+      "test_macro_f1_fold_mean": 0.7925934519897397,
+      "test_macro_f1_fold_std": 0.024033523546090396,
+      "test_macro_f1_folds": "[0.7686, 0.8166]"
+    },
+    "note": "Test metrics are pooled over the two leave-one-trip-out folds."
+  }
+}

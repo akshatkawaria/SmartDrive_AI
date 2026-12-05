@@ -15,3 +15,9 @@ venv/
 .DS_Store
 .vscode/
 data/raw/nazirkar_2021/*.csv
+data/raw/uah_driveset/
+data/raw/ferreira_2017/
+data/raw/_ferreira_repo/
+
+# derived per-window UAH feature vectors (regenerable; UAH data may not be redistributed)
+reports/v2/shap_features.parquet

@@ -11,9 +11,10 @@ computed on **time coverage**:
 
 R is in [0, 100]. Proposed bands: 0–25 Low, 25–50 Moderate, 50–75 High, 75–100 Very High.
 
-**Disclaimer:** R summarises the model's predictions. It is not an accident probability
-and not a validated safety score. The model was trained on one driver's two trips, and
-its labels are strongly associated with whether the car is moving (see the reports).
+**Disclaimer:** R summarises the model's window predictions. It is an EXPERIMENTAL
+indicator: it is not an accident probability, its bands are presentation choices, and it
+has not been validated against crashes, insurance claims or expert ratings. The validated
+outputs are the window probabilities and the trip-level verdict (see reports/v2).
 """
 from __future__ import annotations
 

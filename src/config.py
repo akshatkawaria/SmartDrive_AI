@@ -16,8 +16,15 @@ DEMO_DIR = DATA_DIR / "demo"
 MODELS_DIR = ROOT / "models"
 REPORTS_DIR = ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
-MODEL_BUNDLE_PATH = MODELS_DIR / "smartdrive_model.joblib"
+MODEL_BUNDLE_PATH = MODELS_DIR / "smartdrive_model.joblib"      # deployed model (pipeline v2, UAH-DriveSet)
 MODEL_CARD_PATH = MODELS_DIR / "model_card.json"
+V2_REPORTS_DIR = REPORTS_DIR / "v2"                             # pipeline v2 results (UAH-DriveSet)
+V2_FIGURES_DIR = V2_REPORTS_DIR / "figures"
+# Pipeline v1 (Nazirkar 2021): kept to reproduce the audit that motivated v2; not deployed.
+LEGACY_REPORTS_DIR = REPORTS_DIR / "legacy_nazirkar"
+LEGACY_FIGURES_DIR = LEGACY_REPORTS_DIR / "figures"
+LEGACY_MODEL_BUNDLE_PATH = MODELS_DIR / "legacy_nazirkar_model.joblib"
+LEGACY_MODEL_CARD_PATH = MODELS_DIR / "legacy_nazirkar_model_card.json"
 
 # --------------------------------------------------------------------------- datasets
 LABELLED_DATASET = {
@@ -61,7 +68,9 @@ TARGET_HZ = 10.0            # common grid = native rate of the labelled dataset
 MAX_INTERP_GAP_S = 0.5      # gaps up to this are linearly interpolated; longer gaps split segments
 MIN_SEGMENT_S = 2.0         # contiguous segments shorter than this are discarded
 MAX_FROZEN_S = 0.5          # identical X/Y/Z held longer than this = logger stall -> treated as missing
-GRAVITY_CUTOFF_HZ = 0.3     # low-pass cutoff used to estimate gravity from a raw accelerometer
+GRAVITY_CUTOFF_HZ = 0.3     # legacy (pipeline v1) gravity low-pass for |a| features
+MOTION_GRAVITY_CUTOFF_HZ = 0.05  # pipeline v2 gravity low-pass: 20 s time constant keeps 1-10 s manoeuvres in the
+                                 # linear acceleration; calibrated against UAH attitude-based gravity (methodology §v2)
 LOWPASS_CUTOFF_HZ = 2.0     # noise filter applied to linear accel and gyro (chosen in notebook 04)
 FILTER_ORDER = 4
 GRAVITY_MAGNITUDE_RANGE = (8.0, 11.8)   # median |a| in this range => accelerometer includes gravity

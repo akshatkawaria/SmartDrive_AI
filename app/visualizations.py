@@ -9,10 +9,10 @@ from plotly.subplots import make_subplots
 from src import config, risk, signal_processing
 
 NAVY, PANEL, GRID, TEXT, MUTED = "#0B1628", "#13233D", "#22365A", "#E6EDF7", "#8EA0BD"
-NORMAL, AGGRESSIVE = "#3DDC97", "#F5A524"
+NORMAL, AGGRESSIVE, REFERENCE = "#338ced", "#e76624", "#00a888"   # validated (dataviz validator, dark surfaces)
 CLASS_COLORS = {"Normal": NORMAL, "Aggressive": AGGRESSIVE}
 AXIS_COLORS = ["#5AA9FF", "#FF7A90", "#B69CFF"]
-BAND_COLORS = {"Low": "#3DDC97", "Moderate": "#F5D547", "High": "#F5A524", "Very High": "#FF5A5F"}
+BAND_COLORS = {"Low": "#3a6f8f", "Moderate": "#8a7a3a", "High": "#a8572a", "Very High": "#b03a3a"}  # muted: experimental
 
 
 def _layout(fig: go.Figure, title: str | None = None, height: int = 360, **kw) -> go.Figure:
@@ -54,7 +54,7 @@ def sensor_timeseries(sig: pd.DataFrame, segments: pd.DataFrame | None = None, t
     for i, c in enumerate(config.GYRO_COLS):
         fig.add_scattergl(x=d.t, y=d[c], name=c, line=dict(width=1, color=AXIS_COLORS[i]), row=2, col=1)
     fig.add_scattergl(x=d.t, y=d.acc_mag, name="|a| (m/s²)", line=dict(width=1, color="#FF7A90"), row=3, col=1)
-    fig.add_scattergl(x=d.t, y=d.gyro_mag * 10, name="|ω| × 10 (rad/s)", line=dict(width=1, color=NORMAL), row=3, col=1)
+    fig.add_scattergl(x=d.t, y=d.gyro_mag * 10, name="|ω| × 10 (rad/s)", line=dict(width=1, color=REFERENCE), row=3, col=1)
     for r in (1, 2, 3):
         shade_segments(fig, segments, row=r)
     fig.update_xaxes(title_text="Time since trip start (s)", row=3, col=1)
@@ -123,7 +123,7 @@ def window_probabilities(win: pd.DataFrame, segments: pd.DataFrame | None = None
     fig.update_yaxes(range=[-0.03, 1.03], title_text="P(aggressive)")
     fig.update_xaxes(title_text="Window centre (s)")
     note = " · shaded = ground-truth Aggressive segments" if segments is not None else ""
-    return _layout(fig, f"Window predictions (green = Normal, amber = Aggressive){note}")
+    return _layout(fig, f"Window predictions (blue = Normal, orange = Aggressive){note}")
 
 
 def class_donut(summary: dict) -> go.Figure:
@@ -181,7 +181,7 @@ def risk_timeline(win: pd.DataFrame, segments: pd.DataFrame | None = None) -> go
     # bars of exactly one sample width: each 0.1 s moment counted aggressive is drawn once, no interpolation
     agg = tl[tl.aggressive]
     fig.add_bar(x=agg.t, y=agg.prob_aggressive, width=1 / config.TARGET_HZ, name="counted as aggressive time",
-                marker=dict(color="rgba(245,165,36,0.55)", line=dict(width=0)))
+                marker=dict(color="rgba(231,102,36,0.55)", line=dict(width=0)))
     fig.update_layout(bargap=0)
     fig.add_hline(y=0.5, line_dash="dot", line_color=MUTED)
     fig.update_yaxes(range=[0, 1.02], title_text="P(aggressive)")
@@ -203,20 +203,21 @@ def cumulative_risk(win: pd.DataFrame) -> go.Figure:
 
 
 # ------------------------------------------------------------------------------ model performance
-def model_comparison(tbl: pd.DataFrame, baseline: float | None = None) -> go.Figure:
+def model_comparison(tbl: pd.DataFrame, baseline: float | None = None, selected: str | None = None) -> go.Figure:
     fig = go.Figure()
-    for col, name, color in [("val_macro_f1", "validation (selection)", "#5AA9FF"),
-                             ("test_macro_f1", "test (held-out trip)", NORMAL),
-                             ("moving_macro_f1", "test, moving windows only", AGGRESSIVE)]:
+    for col, name, color in [("val_macro_f1", "validation (used for selection)", "#5f7896"),
+                             ("test_macro_f1", "test (held-out drivers)", NORMAL)]:
         fig.add_bar(x=tbl.model, y=tbl[col], name=name, marker_color=color,
                     text=tbl[col].round(2), textposition="outside")
     if baseline is not None:
-        fig.add_hline(y=baseline, line_dash="dash", line_color="#FF5A5F",
-                      annotation_text=f"GPS-speed-only baseline {baseline:.2f}", annotation_font_color="#FF5A5F",
-                      annotation_position="top left", annotation_y=1.0)
+        fig.add_hline(y=baseline, line_dash="dash", line_color=REFERENCE)
+        # labelled in the legend, not on the plot, so the label never overlaps the bars
+        fig.add_scatter(x=[None], y=[None], mode="lines", line=dict(dash="dash", color=REFERENCE),
+                        name=f"GPS speed only (reference) {baseline:.2f}")
     fig.update_yaxes(range=[0, 1.1], title_text="macro-F1")
     fig.update_layout(barmode="group")
-    return _layout(fig, "Model comparison (macro-F1)", height=380)
+    title = "Algorithms compared (leave-one-driver-out)" + (f" · selected: {selected}" if selected else "")
+    return _layout(fig, title, height=380)
 
 
 def confusion_heatmap(row: pd.Series) -> go.Figure:
@@ -229,16 +230,17 @@ def confusion_heatmap(row: pd.Series) -> go.Figure:
     return _layout(fig, f"Confusion matrix: {row.model}", height=300)
 
 
-def window_effect(summary: pd.DataFrame, feature_set: str) -> go.Figure:
-    d = summary[summary.feature_set == feature_set]
+def window_effect(summary: pd.DataFrame, selected: str | None = None) -> go.Figure:
     fig = go.Figure()
-    for i, (m, g) in enumerate(d.groupby("model")):
+    for m, g in summary.groupby("model", sort=False):
         g = g.sort_values("window_s")
+        sel = m == selected
         fig.add_scatter(x=g.window_s, y=g.val_macro_f1, name=m, mode="lines+markers",
-                        line=dict(width=2, color=px_colors()[i]))
-    fig.update_xaxes(title_text="window length (s)", tickvals=config.WINDOW_SIZES_S)
+                        line=dict(width=3 if sel else 1.2, color=AGGRESSIVE if sel else "#6c7f99"),
+                        marker=dict(size=9 if sel else 6))
+    fig.update_xaxes(title_text="window length (s)", tickvals=sorted(summary.window_s.unique()))
     fig.update_yaxes(title_text="validation macro-F1")
-    return _layout(fig, f"Effect of window length ({feature_set} features)", height=340)
+    return _layout(fig, "Effect of window length (selected algorithm highlighted)", height=340)
 
 
 def px_colors() -> list[str]:
@@ -268,3 +270,39 @@ def speed_vs_label(segments: pd.DataFrame) -> go.Figure:
     fig.update_xaxes(title_text="segment duration (s)")
     fig.update_yaxes(title_text="mean GPS speed (m/s)")
     return _layout(fig, "Every Normal segment is slower than every Aggressive one", height=320)
+
+
+# ------------------------------------------------------------------------------ pipeline v2 motion signals
+def motion_timeseries(sig: pd.DataFrame, title: str | None = None) -> go.Figure:
+    d = _decimate(sig)
+    fig = make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.06,
+                        subplot_titles=("Horizontal acceleration a_h (m/s²): braking, accelerating, cornering",
+                                        "Vertical acceleration a_v (m/s²): road vibration",
+                                        "Yaw rate (rad/s): turning"))
+    fig.add_scattergl(x=d.t, y=d.a_h, name="a_h", line=dict(width=1, color="#C9D3E3"), row=1, col=1)
+    fig.add_scattergl(x=d.t, y=d.a_v, name="a_v", line=dict(width=1, color="#8EA0BD"), row=2, col=1)
+    fig.add_scattergl(x=d.t, y=d.yaw_rate, name="yaw rate", line=dict(width=1, color=NORMAL), row=3, col=1)
+    fig.update_xaxes(title_text="Time since trip start (s)", row=3, col=1)
+    _layout(fig, title, height=620)
+    fig.update_layout(showlegend=False)
+    return fig
+
+
+def feature_vs_training(X: pd.DataFrame, ref: pd.DataFrame, features: list[str], describe) -> go.Figure:
+    """This trip's window-feature medians against the training distribution per class
+    (5th-95th percentile bars and median tick, from reports/v2/training_feature_reference.csv)."""
+    fig = go.Figure()
+    names = [describe(f) for f in features]
+    for cls, color, off in [("Normal", NORMAL, -0.18), ("Aggressive", AGGRESSIVE, 0.18)]:
+        r = ref[ref["class"] == cls].set_index("feature").loc[features]
+        y = np.arange(len(features)) + off
+        fig.add_scatter(x=r["p50"], y=y, mode="markers", name=f"training {cls} (median, 5–95 %)",
+                        marker=dict(color=color, size=9, symbol="line-ns-open", line=dict(width=3)),
+                        error_x=dict(type="data", symmetric=False, array=r["p95"] - r["p50"],
+                                     arrayminus=r["p50"] - r["p5"], color=color, thickness=2, width=0))
+    med = X[features].median()
+    fig.add_scatter(x=med.values, y=np.arange(len(features)), mode="markers", name="this trip (median window)",
+                    marker=dict(color=TEXT, size=11, symbol="diamond"))
+    fig.update_yaxes(tickvals=np.arange(len(features)), ticktext=names, autorange="reversed")
+    fig.update_xaxes(type="log", title_text="feature value (log scale)")
+    return _layout(fig, "This trip compared with the training data", height=110 + 46 * len(features))

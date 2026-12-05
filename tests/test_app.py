@@ -8,7 +8,7 @@ import json
 import numpy as np
 import pytest
 
-from conftest import ROOT, needs_model, synthetic_trip
+from conftest import ROOT, needs_model, needs_uah, synthetic_trip
 from src import config, data_loader, predict
 
 APP = str(ROOT / "app" / "dashboard.py")
@@ -130,7 +130,7 @@ def test_gui_demo_matches_upload_of_same_file(ui):
 @needs_model
 def test_sensor_record_pair_upload(ui):
     rng = np.random.default_rng(3)
-    t = np.arange(0, 60, 0.02)
+    t = np.arange(0, 150, 0.02)          # longer than one 60 s analysis window
 
     def record(z0):
         rows = ["Timestamp,Milliseconds,X,Y,Z"]
@@ -149,3 +149,22 @@ def test_sensor_record_pair_upload(ui):
 def test_text_upload_decoding_handles_bom():
     buf = data_loader.read_text_upload("﻿time_s,acc_x\n".encode("utf-8"))
     assert isinstance(buf, io.StringIO) and buf.read().startswith("time_s")
+
+
+@needs_model
+def test_linear_acceleration_upload_is_refused_by_v2_model(ui):
+    """Linear (gravity-removed) acceleration cannot give the vertical/yaw signals the v2 model needs."""
+    df = synthetic_trip(180, gravity=False)
+    state = ui.analyse_upload("linear.csv", _csv_bytes(df), "rad/s", "linear")
+    assert state.result is None and "gravity" in state.error.lower()
+
+
+@needs_model
+@needs_uah
+def test_uah_trip_analysis_in_app_reports_heldout_result(ui):
+    trips = ui.uah_trips()
+    tid = trips.trip_id.iloc[0]
+    state = ui.analyse_uah(tid)
+    assert state.error is None, state.error
+    assert state.result.summary["pipeline_version"] == 2
+    assert 0.0 <= state.result.windows.prob_aggressive.min() <= state.result.windows.prob_aggressive.max() <= 1.0

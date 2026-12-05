@@ -16,28 +16,27 @@ import streamlit as st
 from src import config, data_loader, predict, validation
 
 DEMO_TRIPS = {
-    "Labelled trip 17:14 (Nazirkar 2021, used for training)": ("nazirkar_trip_1714.csv", "labelled", "trip_1714"),
-    "Labelled trip 18:45 (Nazirkar 2021, used for training)": ("nazirkar_trip_1845.csv", "labelled", "trip_1845"),
     "Field session Driver-1 (Wawage 2022, unlabelled)": ("wawage_driver-1.csv", "field", None),
     "Field session Driver-4 (Wawage 2022, unlabelled)": ("wawage_driver-4.csv", "field", None),
     "Field session Driver-6 (Wawage 2022, unlabelled)": ("wawage_driver-6.csv", "field", None),
 }
 
 DISCLAIMER = (
-    "SmartDrive AI is an academic prototype. Its classifier was trained on **two trips by one driver**, "
-    "and its labels are strongly associated with whether the car was moving. Predictions and the risk index "
-    "describe the model's output only. They are **not** a validated safety assessment and **do not predict accidents**."
+    "SmartDrive AI is an academic prototype. Its classifier was trained on UAH-DriveSet: 6 drivers who were "
+    "*instructed* to drive normally or aggressively (28 trips, Spain, one iPhone app). Window and trip "
+    "predictions were validated on unseen drivers; the risk index is **experimental**. Nothing here is a safety "
+    "certification, and it **does not predict accidents**."
 )
 
 
 @dataclass
 class TripState:
     name: str
-    kind: str                                   # labelled | field | upload
+    kind: str                                   # uah | field | upload
     raw: pd.DataFrame | None = None             # canonical, before cleaning (single-file trips)
     result: predict.TripResult | None = None
     report: validation.ValidationReport | None = None
-    recording_id: str | None = None             # labelled demo trips only
+    recording_id: str | None = None             # UAH trip id (labelled trips only)
     error: str | None = None
     options: dict = field(default_factory=dict)
 
@@ -55,25 +54,53 @@ def model_card() -> dict:
 
 @st.cache_data(show_spinner=False)
 def results_table() -> pd.DataFrame | None:
-    p = config.REPORTS_DIR / "model_results.csv"
+    p = config.V2_REPORTS_DIR / "model_results.csv"
     return pd.read_csv(p) if p.exists() else None
 
 
 @st.cache_data(show_spinner=False)
 def analysis_results() -> dict:
-    p = config.REPORTS_DIR / "analysis_results.json"
+    p = config.V2_REPORTS_DIR / "analysis_results.json"
     return json.loads(p.read_text()) if p.exists() else {}
 
 
 @st.cache_data(show_spinner=False)
+def legacy_results() -> dict:
+    out = {}
+    for name in ("analysis_results.json", "nazirkar_audit.json"):
+        p = config.LEGACY_REPORTS_DIR / name
+        out[name.split(".")[0]] = json.loads(p.read_text()) if p.exists() else {}
+    return out
+
+
+@st.cache_data(show_spinner=False)
 def heldout_predictions() -> pd.DataFrame | None:
-    """Leave-one-trip-out test predictions of the selected configuration (never seen in training)."""
-    p = config.REPORTS_DIR / "test_predictions.parquet"
-    sel = analysis_results().get("selection")
-    if not p.exists() or not sel:
-        return None
-    d = pd.read_parquet(p)
-    return d[(d.window_s == sel["window_s"]) & (d.feature_set == sel["feature_set"]) & (d.model == sel["model"])]
+    """Leave-one-driver-out test predictions of the selected configuration: each window was
+    scored by a model that never saw its driver."""
+    p = config.V2_REPORTS_DIR / "selected_predictions.parquet"
+    return pd.read_parquet(p) if p.exists() else None
+
+
+@st.cache_data(show_spinner=False)
+def trip_level_table() -> pd.DataFrame | None:
+    p = config.V2_REPORTS_DIR / "trip_level_predictions.csv"
+    return pd.read_csv(p) if p.exists() else None
+
+
+@st.cache_data(show_spinner=False)
+def feature_reference() -> pd.DataFrame | None:
+    p = config.V2_REPORTS_DIR / "training_feature_reference.csv"
+    return pd.read_csv(p) if p.exists() else None
+
+
+@st.cache_data(show_spinner=False)
+def uah_trips() -> pd.DataFrame:
+    """UAH-DriveSet trips available locally (licensed copy downloaded by the user; never shipped)."""
+    try:
+        t = data_loader.list_uah_trips()
+    except (FileNotFoundError, data_loader.DataFormatError):
+        return pd.DataFrame()
+    return t[t.behaviour.isin(["NORMAL", "AGGRESSIVE"])].reset_index(drop=True) if len(t) else t
 
 
 @st.cache_data(show_spinner=False)
@@ -90,25 +117,6 @@ def trip_segments(recording_id: str | None) -> pd.DataFrame | None:
 
 
 @st.cache_data(show_spinner=False)
-def training_reference() -> pd.DataFrame | None:
-    """Processed 10 Hz signals of the labelled demo trips, tagged with their ground-truth class.
-    Used to compare an uploaded trip's distributions with the training data."""
-    s = segments()
-    if s is None:
-        return None
-    frames = []
-    for fname, kind, rid in DEMO_TRIPS.values():
-        if kind != "labelled":
-            continue
-        sig, _ = predict.process_trip(data_loader.read_trip_csv(config.DEMO_DIR / fname))
-        seg = s[s.recording_id == rid]
-        idx = np.searchsorted(seg.t_start.to_numpy(), sig.t.to_numpy(), side="right") - 1
-        sig = sig.assign(**{"class": seg["class"].to_numpy()[np.clip(idx, 0, len(seg) - 1)]})
-        frames.append(sig[["t", "acc_mag", "gyro_mag", "jerk_mag", "class"]])
-    return pd.concat(frames, ignore_index=True)
-
-
-@st.cache_data(show_spinner=False)
 def _analyse_demo(fname: str, gyro_unit: str, accel: str):
     df = data_loader.read_trip_csv(config.DEMO_DIR / fname)
     rep = validation.validate_trip(df)
@@ -122,6 +130,22 @@ def analyse_demo(label: str, gyro_unit: str = "rad/s", accel: str = "auto") -> T
     df, rep, res = _analyse_demo(fname, gyro_unit, accel)
     return TripState(name=label, kind=kind, raw=df, result=res, report=rep, recording_id=rid,
                      options=dict(gyro_unit=gyro_unit, accel=accel))
+
+
+@st.cache_data(show_spinner=False)
+def _analyse_uah(trip_id: str):
+    row = uah_trips().set_index("trip_id").loc[trip_id]
+    canon = data_loader.uah_to_canonical(data_loader.load_uah_trip(row.path))
+    df = canon[[config.TIME_COL, *config.SENSOR_COLS]]
+    rep = validation.validate_trip(df)
+    res = predict.predict_trip(df, get_bundle(), accel="raw", validate=False)
+    return df, rep, res
+
+
+def analyse_uah(trip_id: str) -> TripState:
+    df, rep, res = _analyse_uah(trip_id)
+    return TripState(name=f"UAH-DriveSet {trip_id}", kind="uah", raw=df, result=res, report=rep,
+                     recording_id=trip_id, options=dict(gyro_unit="rad/s", accel="raw"))
 
 
 def analyse_upload(name: str, data: bytes, gyro_unit: str, accel: str) -> TripState:
@@ -213,17 +237,20 @@ def require_trip() -> TripState | None:
 
 
 def trip_badge(trip: TripState, on_analysis_page: bool = False) -> None:
-    kind = {"labelled": ("Labelled training trip", "#F5A524"), "field": ("Unlabelled field data", "#5AA9FF"),
-            "upload": ("Your upload", "#3DDC97")}[trip.kind]
+    kind = {"uah": ("Labelled UAH-DriveSet trip", "#e76624"), "field": ("Unlabelled field data", "#338ced"),
+            "upload": ("Your upload", "#00a888")}[trip.kind]
     st.markdown(f'<span class="sd-pill" style="background:{kind[1]}22;color:{kind[1]};border:1px solid {kind[1]}">'
                 f'{kind[0]}</span> &nbsp; <b>{trip.name}</b>', unsafe_allow_html=True)
-    if trip.kind == "labelled":
-        st.warning("This trip was part of the training data, so the deployed model's predictions on it are "
-                   "**in-sample** and optimistic. Its genuine held-out (leave-one-trip-out) performance is shown "
-                   + ("below." if on_analysis_page else "on the Driving Behaviour Analysis page."), icon="⚠️")
+    if trip.kind == "uah":
+        st.warning("The deployed model was trained on all 28 UAH trips, including this one, so its predictions here "
+                   "are **in-sample**. The genuine result for this trip, from the model that never saw this driver, "
+                   "is shown " + ("below." if on_analysis_page else "on the Driving Behaviour Analysis page."), icon="⚠️")
     elif trip.kind == "field":
         st.info("No behaviour labels exist for this recording, so its predictions cannot be checked. It comes "
-                "from a different phone, mount and vehicle than the training data (domain shift).", icon="ℹ️")
+                "from a different phone, mount, vehicle and country than the training data (domain shift).", icon="ℹ️")
+    notes = trip.result.summary.get("notes", []) if trip.result is not None else []
+    for n in notes:
+        st.caption("ℹ️ " + n)
 
 
 def preprocessing_details(trip: TripState) -> dict:
@@ -247,5 +274,8 @@ def unfiltered_signals(trip: TripState) -> pd.DataFrame | None:
 
 
 def figure_path(name: str) -> Path | None:
-    p = config.FIGURES_DIR / name
-    return p if p.exists() else None
+    for d in (config.V2_FIGURES_DIR, config.FIGURES_DIR):
+        p = d / name
+        if p.exists():
+            return p
+    return None

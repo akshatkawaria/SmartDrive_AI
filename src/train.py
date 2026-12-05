@@ -1,4 +1,9 @@
-"""Model training with group-aware, leakage-free evaluation.
+"""LEGACY pipeline v1 (Nazirkar 2021): training with group-aware, leakage-free evaluation.
+
+Not deployed. Kept, unchanged in method, to reproduce the root-cause audit that showed its
+labels encode moving vs stationary (reports/legacy_nazirkar/). The deployed pipeline v2 is
+``src.experiment`` + ``src.analysis_v2`` on UAH-DriveSet.
+
 
 Experimental protocol (details in reports/methodology.md):
 
@@ -201,7 +206,7 @@ def fit_final_model(selection: dict) -> tuple[Pipeline, dict, pd.DataFrame, pd.D
 
 
 def save_bundle(model: Pipeline, selection: dict, final_info: dict, metrics: dict,
-                path=config.MODEL_BUNDLE_PATH) -> dict:
+                path=config.LEGACY_MODEL_BUNDLE_PATH) -> dict:
     """Serialise the full inference contract: pipeline + feature order + configs + metrics."""
     wcfg = windowing.WindowConfig(selection["window_s"])
     bundle = dict(
@@ -230,29 +235,29 @@ def save_bundle(model: Pipeline, selection: dict, final_info: dict, metrics: dic
     path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, path)
     card = {k: v for k, v in bundle.items() if k != "model"}
-    config.MODEL_CARD_PATH.write_text(json.dumps(card, indent=2, default=str))
+    config.LEGACY_MODEL_CARD_PATH.write_text(json.dumps(card, indent=2, default=str))
     return bundle
 
 
 def main() -> None:
     from . import evaluate
-    config.REPORTS_DIR.mkdir(exist_ok=True)
+    config.LEGACY_REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     folds, preds = run_experiments()
-    folds.to_csv(config.REPORTS_DIR / "model_results_by_fold.csv", index=False)
-    preds.to_parquet(config.REPORTS_DIR / "test_predictions.parquet", index=False)
+    folds.to_csv(config.LEGACY_REPORTS_DIR / "model_results_by_fold.csv", index=False)
+    preds.to_parquet(config.LEGACY_REPORTS_DIR / "test_predictions.parquet", index=False)
     selection = select_configuration(folds)
     print("Selected:", selection)
     model, final_info, X, meta = fit_final_model(selection)
     summary = evaluate.summarise(folds, preds)
-    summary.to_csv(config.REPORTS_DIR / "model_results.csv", index=False)
+    summary.to_csv(config.LEGACY_REPORTS_DIR / "model_results.csv", index=False)
     sel_row = summary[(summary.window_s == selection["window_s"]) & (summary.feature_set == selection["feature_set"])
                       & (summary.model == selection["model"])].iloc[0].to_dict()
     save_bundle(model, selection, final_info, metrics=dict(
         validation_macro_f1=selection["val_macro_f1"],
         test_leave_one_trip_out={k: sel_row[k] for k in sel_row if k.startswith("test_")},
         note="Test metrics are pooled over the two leave-one-trip-out folds."))
-    print(f"Saved bundle to {config.MODEL_BUNDLE_PATH} in {time.time() - t0:.0f}s")
+    print(f"Saved bundle to {config.LEGACY_MODEL_BUNDLE_PATH} in {time.time() - t0:.0f}s")
 
 
 if __name__ == "__main__":

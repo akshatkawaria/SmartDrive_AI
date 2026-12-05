@@ -1,0 +1,253 @@
+{
+  "segments": [
+    {
+      "segment_uid": "trip_1714_seg00",
+      "recording_id": "trip_1714",
+      "label": 0,
+      "duration_s": 16.2,
+      "mean_speed_mps": 0.242,
+      "share_stationary": 0.809,
+      "share_moving": 0.0,
+      "acc_mag_std": 0.293,
+      "gyro_mag_mean": 0.034
+    },
+    {
+      "segment_uid": "trip_1714_seg01",
+      "recording_id": "trip_1714",
+      "label": 1,
+      "duration_s": 73.7,
+      "mean_speed_mps": 6.428,
+      "share_stationary": 0.03,
+      "share_moving": 0.834,
+      "acc_mag_std": 1.265,
+      "gyro_mag_mean": 0.164
+    },
+    {
+      "segment_uid": "trip_1714_seg02",
+      "recording_id": "trip_1714",
+      "label": 0,
+      "duration_s": 54.6,
+      "mean_speed_mps": 1.088,
+      "share_stationary": 0.826,
+      "share_moving": 0.158,
+      "acc_mag_std": 0.386,
+      "gyro_mag_mean": 0.03
+    },
+    {
+      "segment_uid": "trip_1714_seg03",
+      "recording_id": "trip_1714",
+      "label": 1,
+      "duration_s": 73.8,
+      "mean_speed_mps": 5.766,
+      "share_stationary": 0.027,
+      "share_moving": 0.947,
+      "acc_mag_std": 0.877,
+      "gyro_mag_mean": 0.124
+    },
+    {
+      "segment_uid": "trip_1714_seg04",
+      "recording_id": "trip_1714",
+      "label": 0,
+      "duration_s": 57.7,
+      "mean_speed_mps": 0.105,
+      "share_stationary": 0.946,
+      "share_moving": 0.019,
+      "acc_mag_std": 0.219,
+      "gyro_mag_mean": 0.019
+    },
+    {
+      "segment_uid": "trip_1714_seg05",
+      "recording_id": "trip_1714",
+      "label": 1,
+      "duration_s": 57.7,
+      "mean_speed_mps": 4.272,
+      "share_stationary": 0.076,
+      "share_moving": 0.849,
+      "acc_mag_std": 1.103,
+      "gyro_mag_mean": 0.117
+    },
+    {
+      "segment_uid": "trip_1714_seg06",
+      "recording_id": "trip_1714",
+      "label": 0,
+      "duration_s": 67.4,
+      "mean_speed_mps": 0.717,
+      "share_stationary": 0.602,
+      "share_moving": 0.122,
+      "acc_mag_std": 0.5,
+      "gyro_mag_mean": 0.037
+    },
+    {
+      "segment_uid": "trip_1714_seg07",
+      "recording_id": "trip_1714",
+      "label": 1,
+      "duration_s": 189.2,
+      "mean_speed_mps": 6.463,
+      "share_stationary": 0.033,
+      "share_moving": 0.882,
+      "acc_mag_std": 1.488,
+      "gyro_mag_mean": 0.15
+    },
+    {
+      "segment_uid": "trip_1714_seg08",
+      "recording_id": "trip_1714",
+      "label": 0,
+      "duration_s": 171.8,
+      "mean_speed_mps": 2.236,
+      "share_stationary": 0.412,
+      "share_moving": 0.437,
+      "acc_mag_std": 0.785,
+      "gyro_mag_mean": 0.099
+    },
+    {
+      "segment_uid": "trip_1845_seg09",
+      "recording_id": "trip_1845",
+      "label": 0,
+      "duration_s": 14.8,
+      "mean_speed_mps": 0.356,
+      "share_stationary": 0.791,
+      "share_moving": 0.074,
+      "acc_mag_std": 0.265,
+      "gyro_mag_mean": 0.039
+    },
+    {
+      "segment_uid": "trip_1845_seg10",
+      "recording_id": "trip_1845",
+      "label": 1,
+      "duration_s": 73.0,
+      "mean_speed_mps": 4.796,
+      "share_stationary": 0.0,
+      "share_moving": 0.905,
+      "acc_mag_std": 1.006,
+      "gyro_mag_mean": 0.119
+    },
+    {
+      "segment_uid": "trip_1845_seg11",
+      "recording_id": "trip_1845",
+      "label": 0,
+      "duration_s": 134.7,
+      "mean_speed_mps": 0.027,
+      "share_stationary": 0.986,
+      "share_moving": 0.007,
+      "acc_mag_std": 0.137,
+      "gyro_mag_mean": 0.017
+    },
+    {
+      "segment_uid": "trip_1845_seg12",
+      "recording_id": "trip_1845",
+      "label": 1,
+      "duration_s": 47.7,
+      "mean_speed_mps": 8.654,
+      "share_stationary": 0.069,
+      "share_moving": 0.889,
+      "acc_mag_std": 1.635,
+      "gyro_mag_mean": 0.193
+    },
+    {
+      "segment_uid": "trip_1845_seg13",
+      "recording_id": "trip_1845",
+      "label": 0,
+      "duration_s": 30.9,
+      "mean_speed_mps": 0.193,
+      "share_stationary": 0.919,
+      "share_moving": 0.052,
+      "acc_mag_std": 0.129,
+      "gyro_mag_mean": 0.017
+    },
+    {
+      "segment_uid": "trip_1845_seg14",
+      "recording_id": "trip_1845",
+      "label": 1,
+      "duration_s": 210.4,
+      "mean_speed_mps": 5.888,
+      "share_stationary": 0.022,
+      "share_moving": 0.973,
+      "acc_mag_std": 1.142,
+      "gyro_mag_mean": 0.141
+    },
+    {
+      "segment_uid": "trip_1845_seg15",
+      "recording_id": "trip_1845",
+      "label": 0,
+      "duration_s": 34.7,
+      "mean_speed_mps": 1.3,
+      "share_stationary": 0.634,
+      "share_moving": 0.28,
+      "acc_mag_std": 0.424,
+      "gyro_mag_mean": 0.028
+    },
+    {
+      "segment_uid": "trip_1845_seg16",
+      "recording_id": "trip_1845",
+      "label": 1,
+      "duration_s": 120.7,
+      "mean_speed_mps": 4.805,
+      "share_stationary": 0.075,
+      "share_moving": 0.868,
+      "acc_mag_std": 1.129,
+      "gyro_mag_mean": 0.134
+    }
+  ],
+  "labels_alternate_strictly_within_each_trip": true,
+  "per_label": {
+    "Normal": {
+      "segments": 9,
+      "duration_s": 582.8000000000001,
+      "max_segment_mean_speed": 2.236327092572759,
+      "min_segment_mean_speed": 0.027164068299925764,
+      "time_share_moving": 0.18239533287577214,
+      "time_share_stationary": 0.7189430336307481
+    },
+    "Aggressive": {
+      "segments": 8,
+      "duration_s": 846.2,
+      "max_segment_mean_speed": 8.653605715303982,
+      "min_segment_mean_speed": 4.2724609535528595,
+      "time_share_moving": 0.9043961238477901,
+      "time_share_stationary": 0.03781611912077523
+    }
+  },
+  "windows_10s": {
+    "total": 259,
+    "per_trip_and_label": {
+      "trip_1714|Normal": 66,
+      "trip_1714|Aggressive": 72,
+      "trip_1845|Normal": 36,
+      "trip_1845|Aggressive": 85
+    },
+    "moving_windows_per_label": {
+      "Normal": 19,
+      "Aggressive": 146
+    },
+    "moving_normal_windows_per_segment": {
+      "trip_1714_seg02": 1,
+      "trip_1714_seg06": 2,
+      "trip_1714_seg08": 15,
+      "trip_1845_seg15": 1
+    }
+  },
+  "univariate_auc_all_windows": {
+    "mean_speed (GPS)": 0.9409891345073061,
+    "acc_mag__std": 0.9394904458598725,
+    "acc_mag__max": 0.9311227675783689,
+    "jerk_mag__rms": 0.9459847633320844,
+    "gyro_mag__mean": 0.9073935306606719,
+    "gyro_mag__max": 0.9021481203946546
+  },
+  "univariate_auc_moving_windows": {
+    "mean_speed (GPS)": 0.7537851478010095,
+    "acc_mag__std": 0.7346791636625811,
+    "acc_mag__max": 0.7267483777937996,
+    "jerk_mag__rms": 0.7494592645998559,
+    "gyro_mag__mean": 0.6820475847152127,
+    "gyro_mag__max": 0.6445565969718817
+  },
+  "spearman_with_speed": {
+    "acc_mag__std": 0.7133608582359822,
+    "acc_mag__max": 0.6922444669310285,
+    "jerk_mag__rms": 0.7584855119938637,
+    "gyro_mag__mean": 0.7088085449328436,
+    "gyro_mag__max": 0.6809472386204066
+  },
+  "speed_is_a_model_feature": false
+}

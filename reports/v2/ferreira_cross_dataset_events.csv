@@ -1,0 +1,67 @@
+trip,event,t_start,t_end,event_name,aggressive,proba,n_features_out_of_range,other_events_in_window,label,pred
+16,evento_nao_agressivo,2.0,6.5,non-aggressive event,0,0.8324271181455553,6,2,0,1
+16,curva_direita_agressiva,19.5,23.5,aggressive right turn,1,0.8324271181455553,6,2,1,1
+16,evento_nao_agressivo,30.0,33.5,non-aggressive event,0,0.8324271183639065,6,2,0,1
+16,curva_direita_agressiva,95.0,98.0,aggressive right turn,1,0.832427118935881,6,0,1,1
+16,curva_esquerda_agressiva,247.0,251.5,aggressive left turn,1,0.8324271189179898,5,0,1,1
+16,curva_esquerda_agressiva,348.7,352.3,aggressive left turn,1,0.8324271189359467,6,0,1,1
+16,evento_nao_agressivo,485.0,489.0,non-aggressive event,0,0.8324271189359467,5,1,0,1
+16,curva_esquerda_agressiva,496.0,499.5,aggressive left turn,1,0.8324271189359467,6,1,1,1
+16,curva_direita_agressiva,587.0,590.0,aggressive right turn,1,0.8324271189359467,6,0,1,1
+16,curva_esquerda_agressiva,750.0,753.8,aggressive left turn,1,0.8324271189359451,5,0,1,1
+16,curva_direita_agressiva,840.7,844.0,aggressive right turn,1,0.8324271189359467,6,0,1,1
+16,curva_direita_agressiva,980.0,983.2,aggressive right turn,1,0.8324271189359467,6,0,1,1
+16,curva_esquerda_agressiva,1087.4,1090.9,aggressive left turn,1,0.8324271189359467,6,0,1,1
+16,troca_faixa_direita_agressiva,1139.8,1142.0,aggressive right lane change,1,0.8324271189359467,7,0,1,1
+16,troca_faixa_direita_agressiva,1201.0,1202.9,aggressive right lane change,1,0.8324271189359467,7,1,1,1
+16,troca_faixa_direita_agressiva,1211.4,1213.5,aggressive right lane change,1,0.8324271189359467,7,1,1,1
+17,troca_faixa_direita_agressiva,16.1,18.5,aggressive right lane change,1,0.8324271189359467,7,1,1,1
+17,troca_faixa_direita_agressiva,25.1,27.6,aggressive right lane change,1,0.8324271189359467,7,1,1,1
+17,freada_agressiva,141.0,143.3,aggressive braking,1,0.8324271189359467,6,2,1,1
+17,freada_agressiva,151.3,153.2,aggressive braking,1,0.8324271189359467,7,2,1,1
+17,freada_agressiva,165.9,168.0,aggressive braking,1,0.8324271189359467,7,2,1,1
+17,freada_agressiva,220.6,222.6,aggressive braking,1,0.8324271189359467,6,2,1,1
+17,freada_agressiva,234.0,236.2,aggressive braking,1,0.8324271189359467,6,2,1,1
+17,freada_agressiva,248.1,250.8,aggressive braking,1,0.8324271189359467,7,2,1,1
+17,aceleracao_agressiva,288.0,290.6,aggressive acceleration,1,0.7128707029756657,0,1,1,1
+17,aceleracao_agressiva,304.6,308.2,aggressive acceleration,1,0.8765977733364528,0,2,1,1
+17,aceleracao_agressiva,324.8,329.1,aggressive acceleration,1,0.8233671245094023,0,1,1,1
+17,aceleracao_agressiva,361.0,364.7,aggressive acceleration,1,0.8310991155399865,0,1,1,1
+20,curva_direita_agressiva,9.5,12.5,aggressive right turn,1,0.8324271189359467,6,1,1,1
+20,evento_nao_agressivo,19.0,23.0,non-aggressive event,0,0.8324271189359467,6,1,0,1
+20,curva_direita_agressiva,91.6,94.9,aggressive right turn,1,0.8324271189359467,7,1,1,1
+20,curva_direita_agressiva,120.9,124.1,aggressive right turn,1,0.8324271189359467,11,2,1,1
+20,curva_direita_agressiva,135.4,139.0,aggressive right turn,1,0.8324271189359467,11,2,1,1
+20,evento_nao_agressivo,164.0,168.0,non-aggressive event,0,0.8324271194068067,3,2,0,1
+20,evento_nao_agressivo,187.0,190.5,non-aggressive event,0,0.7459325055037402,0,1,0,1
+20,curva_direita_agressiva,219.4,223.9,aggressive right turn,1,0.8324271189359467,7,1,1,1
+20,curva_direita_agressiva,232.6,236.7,aggressive right turn,1,0.8324271189359467,7,1,1,1
+20,evento_nao_agressivo,358.0,360.5,non-aggressive event,0,0.5123030036835511,0,0,0,1
+20,curva_esquerda_agressiva,412.0,416.0,aggressive left turn,1,0.8324271189359467,6,1,1,1
+20,curva_esquerda_agressiva,430.3,433.2,aggressive left turn,1,0.8324271189359467,10,2,1,1
+20,curva_esquerda_agressiva,447.4,450.7,aggressive left turn,1,0.8324271189359467,5,2,1,1
+20,evento_nao_agressivo,463.5,465.6,non-aggressive event,0,0.8324271211875266,2,1,0,1
+20,curva_esquerda_agressiva,496.1,499.2,aggressive left turn,1,0.8324271189359467,5,1,1,1
+20,curva_esquerda_agressiva,508.8,512.0,aggressive left turn,1,0.8324271189359467,8,2,1,1
+20,curva_esquerda_agressiva,531.6,534.4,aggressive left turn,1,0.8324271189359467,5,1,1,1
+21,troca_faixa_esquerda_agressiva,23.1,24.7,aggressive left lane change,1,0.8324271189359467,8,1,1,1
+21,evento_nao_agressivo,35.0,38.6,non-aggressive event,0,0.8324271189359467,7,1,0,1
+21,evento_nao_agressivo,85.5,89.0,non-aggressive event,0,0.8324271189359467,7,3,0,1
+21,troca_faixa_esquerda_agressiva,97.7,100.0,aggressive left lane change,1,0.8324271189359467,7,3,1,1
+21,troca_faixa_esquerda_agressiva,108.1,110.5,aggressive left lane change,1,0.8324271189359467,7,3,1,1
+21,evento_nao_agressivo,117.0,121.0,non-aggressive event,0,0.8324271189359467,7,2,0,1
+21,troca_faixa_esquerda_agressiva,163.3,165.4,aggressive left lane change,1,0.8324271189359467,6,1,1,1
+21,evento_nao_agressivo,189.0,193.0,non-aggressive event,0,0.8324271189359467,7,2,0,1
+21,freada_agressiva,199.1,201.5,aggressive braking,1,0.8324271189359467,5,1,1,1
+21,freada_agressiva,257.1,260.8,aggressive braking,1,0.8324271189359467,5,0,1,1
+21,freada_agressiva,289.6,292.0,aggressive braking,1,0.8324271189359467,5,0,1,1
+21,freada_agressiva,323.1,325.3,aggressive braking,1,0.8324271189359467,5,1,1,1
+21,freada_agressiva,340.2,343.0,aggressive braking,1,0.8324271189359467,5,1,1,1
+21,freada_agressiva,390.9,392.9,aggressive braking,1,0.8324271189359467,3,0,1,1
+21,aceleracao_agressiva,425.5,429.0,aggressive acceleration,1,0.8028567889939437,0,0,1,1
+21,aceleracao_agressiva,481.6,486.3,aggressive acceleration,1,0.6733577776969993,0,0,1,1
+21,aceleracao_agressiva,514.8,517.2,aggressive acceleration,1,0.8324271189359467,6,1,1,1
+21,aceleracao_agressiva,565.0,567.8,aggressive acceleration,1,0.8275617746847368,0,0,1,1
+21,aceleracao_agressiva,700.0,703.2,aggressive acceleration,1,0.8344069839335401,0,1,1,1
+21,aceleracao_agressiva,714.0,717.0,aggressive acceleration,1,0.8348171088430553,0,1,1,1
+21,evento_nao_agressivo,751.5,754.7,non-aggressive event,0,0.8068591391570661,1,0,0,1

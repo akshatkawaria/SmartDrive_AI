@@ -1,4 +1,12 @@
-"""Download the two Mendeley datasets used by SmartDrive AI (both CC BY 4.0).
+"""Download the datasets used by SmartDrive AI.
+
+* uah: UAH-DriveSet v1 (Romera, Bergasa & Arroyo, IEEE ITSC 2016), the training data of pipeline v2.
+  http://www.robesafe.uah.es/personal/eduardo.romera/uah-driveset/ . Its licence allows
+  non-commercial research/teaching use, requires citation and FORBIDS redistribution of the data.
+  You must read it on that page and pass --accept-uah-licence. 3.5 GB ZIP (videos are not
+  extracted). SHA-256 of the file downloaded on 2026-12-04 is checked.
+* ferreira: Ferreira Júnior et al. (2017) driver-behaviour event dataset (PLoS ONE), cloned from
+  https://github.com/jair-jr/driverBehaviorDataset at a pinned commit (no licence file: analysis only).
 
 * field (default): Wawage, P. & Deshpande, Y. (2022), *Driver Behavior Detection Using
   Smartphone - Dataset* v2, https://data.mendeley.com/datasets/9vr83n7z5j/2. RAR archives,
@@ -9,7 +17,7 @@
 
 Every file is checked against the SHA-256 published by Mendeley's public API. Requires `curl`.
 
-Usage:  python scripts/download_dataset.py [--dataset field|labelled|all] [--dest data/raw]
+Usage:  python scripts/download_dataset.py [--dataset uah|ferreira|field|labelled|all] [--accept-uah-licence]
 """
 from __future__ import annotations
 
@@ -22,6 +30,11 @@ import sys
 from pathlib import Path
 
 DATASETS = {"field": ("9vr83n7z5j", 2), "labelled": ("5stn873wft", 1)}
+UAH_URL = "http://www.robesafe.uah.es/personal/eduardo.romera/uah-driveset/download.php"
+UAH_SHA256 = "ebb4b59c2913a6ef62d4f578a2792b310fe970a5d84c489092f06deeb57f3884"
+UAH_SIZE = 3_504_996_940
+FERREIRA_REPO = "https://github.com/jair-jr/driverBehaviorDataset"
+FERREIRA_COMMIT = "b65118d794432a559932a4f58b9b6dd612f0bb22"
 
 
 def files_api(dataset_id: str, version: int) -> str:
@@ -91,11 +104,46 @@ def download_labelled(dest: Path) -> None:
     print(f"{len(manifest)} files verified in {out}")
 
 
+def download_uah(dest: Path, accepted: bool) -> None:
+    if not accepted:
+        sys.exit("UAH-DriveSet: read the licence at http://www.robesafe.uah.es/personal/eduardo.romera/uah-driveset/ "
+                 "(non-commercial use, citation, NO redistribution) and re-run with --accept-uah-licence.")
+    out = dest / "uah_driveset"
+    out.mkdir(parents=True, exist_ok=True)
+    z = out / "UAH-DRIVESET-v1.zip"
+    if not (z.exists() and z.stat().st_size == UAH_SIZE and sha256(z) == UAH_SHA256):
+        print("downloading UAH-DRIVESET-v1.zip (3.5 GB)")
+        subprocess.run(["curl", "-sSf", "--retry", "3", "-X", "POST", "-d", "submit=Download+file",
+                        "-o", str(z), UAH_URL], check=True)
+    if sha256(z) != UAH_SHA256:
+        sys.exit("SHA-256 mismatch for UAH-DRIVESET-v1.zip (the server copy may have changed)")
+    subprocess.run(["unzip", "-q", "-o", str(z), "-x", "*.mp4", "*~", "-d", str(out)], check=True)
+    print(f"ok  UAH-DriveSet extracted (without videos) to {out}")
+
+
+def download_ferreira(dest: Path) -> None:
+    out = dest / "ferreira_2017"
+    tmp = dest / "_ferreira_repo"
+    if not tmp.exists():
+        subprocess.run(["git", "clone", "-q", FERREIRA_REPO, str(tmp)], check=True)
+    subprocess.run(["git", "-C", str(tmp), "checkout", "-q", FERREIRA_COMMIT], check=True)
+    if out.exists():
+        shutil.rmtree(out)
+    shutil.copytree(tmp / "data", out)
+    print(f"ok  Ferreira 2017 data (commit {FERREIRA_COMMIT[:8]}) in {out}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", choices=["field", "labelled", "all"], default="all")
+    ap.add_argument("--dataset", choices=["uah", "ferreira", "field", "labelled", "all"], default="all")
     ap.add_argument("--dest", default="data/raw", type=Path)
+    ap.add_argument("--accept-uah-licence", action="store_true",
+                    help="confirm you read and accept the UAH-DriveSet licence")
     args = ap.parse_args()
+    if args.dataset in ("uah", "all"):
+        download_uah(args.dest, args.accept_uah_licence)
+    if args.dataset in ("ferreira", "all"):
+        download_ferreira(args.dest)
     if args.dataset in ("labelled", "all"):
         download_labelled(args.dest)
     if args.dataset in ("field", "all"):

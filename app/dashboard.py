@@ -17,7 +17,7 @@ import streamlit as st  # noqa: E402
 
 from app import components as ui  # noqa: E402
 from app import visualizations as viz  # noqa: E402
-from src import config, evaluate, predict  # noqa: E402
+from src import config, predict  # noqa: E402
 
 PAGES = ["Home", "Dataset Explorer", "Upload Trip", "Driving Behaviour Analysis", "Risk Timeline",
          "Sensor Analytics", "Model Performance", "About"]
@@ -29,150 +29,193 @@ def go_to(page: str) -> None:
 
 
 # ================================================================================ pages
+def _num(d: dict, *keys, default=float("nan")):
+    for k in keys:
+        if not isinstance(d, dict) or k not in d:
+            return default
+        d = d[k]
+    return d
+
+
 def page_home() -> None:
     ui.hero("SmartDrive AI",
-            "Smartphone accelerometer and gyroscope data → driving-behaviour classification "
-            "(Normal vs Aggressive) with an experimental, time-based risk index.")
+            "Smartphone accelerometer and gyroscope → Normal vs Aggressive driving, validated on drivers "
+            "the model has never seen, with an experimental risk index.")
     a = ui.analysis_results()
-    res = ui.results_table()
     sel = a.get("selection", {})
     c1, c2, c3, c4 = st.columns(4)
     with c1:
-        ui.card("Deployed model", {"LogisticRegression": "Logistic Reg."}.get(sel.get("model"), sel.get("model", "n/a")),
-                f"{sel.get('window_s', 0):g} s windows · {sel.get('feature_set', '').replace('_', '-')} features")
-    p = a.get("proper_leave_one_trip_out", {})
+        ui.card("Deployed model", sel.get("model", "n/a"),
+                f"{sel.get('window_s', 0):g} s windows · 17 motion features")
     with c2:
-        ui.card("Held-out macro-F1", f"{p.get('macro_f1', float('nan')):.2f}",
-                "leave-one-trip-out (2 trips)", viz.NORMAL)
+        ui.card("Unseen-driver macro-F1", f"{_num(a, 'test_pooled', 'macro_f1'):.2f}",
+                f"AUC {_num(a, 'test_pooled', 'roc_auc'):.2f} · 6-fold leave-one-driver-out", viz.NORMAL)
     with c3:
-        ui.card("Speed-only baseline", f"{a.get('speed_only_baseline', {}).get('macro_f1', float('nan')):.2f}",
-                "one feature: mean GPS speed", viz.AGGRESSIVE)
+        ui.card("At equal speeds", f"{_num(a, 'speed_matched', 'macro_f1'):.2f}",
+                "speed-matched test subsets (speed carries no signal)", viz.AGGRESSIVE)
     with c4:
-        ui.card("Moving-only macro-F1", f"{a.get('moving_only', {}).get('macro_f1', float('nan')):.2f}",
-                "test windows with speed > 2 m/s", "#FF5A5F")
+        ui.card("GPS speed alone", f"{_num(a, 'baselines', 'gps_speed_only', 'macro_f1'):.2f}",
+                "reference only, never a model input", viz.REFERENCE)
     st.write("")
     st.markdown("#### How a trip is analysed")
     steps = ["<b>1</b> Validate<br>columns, time, rate", "<b>2</b> Clean<br>duplicates, stale values",
-             "<b>3</b> Resample<br>10 Hz grid, sync", "<b>4</b> Filter<br>gravity, 2 Hz low-pass",
-             "<b>5</b> Window<br>10 s, 50 % overlap", "<b>6</b> Features<br>36 magnitude stats",
-             "<b>7</b> Classify<br>Normal / Aggressive", "<b>8</b> Risk index<br>time-based, 0–100"]
+             "<b>3</b> Resample<br>10 Hz grid, sync", "<b>4</b> Gravity<br>0.05 Hz estimate",
+             "<b>5</b> Motion<br>horizontal, vertical, yaw", f"<b>6</b> Window<br>{sel.get('window_s', 60):g} s, 50 % overlap",
+             "<b>7</b> Classify<br>17 features → SVM", "<b>8</b> Summarise<br>trip verdict + risk"]
     cols = st.columns(len(steps))
-    for c, s in zip(cols, steps):
-        c.markdown(f'<div class="sd-step">{s}</div>', unsafe_allow_html=True)
+    for c, s_ in zip(cols, steps):
+        c.markdown(f'<div class="sd-step">{s_}</div>', unsafe_allow_html=True)
     st.write("")
     left, right = st.columns([3, 2])
     with left:
         st.markdown("#### What the results mean")
         st.markdown(
-            "* On a trip it has never seen, the model labels 10-second windows with **macro-F1 ≈ 0.79** "
-            "(accuracy 0.80, ROC-AUC 0.86).\n"
-            "* The dataset's *Normal* segments are mostly stationary and its *Aggressive* segments are "
-            "all moving. A model that only knows the GPS speed scores **higher (0.84)**.\n"
-            "* When only moving windows are considered, performance drops to **chance level**. The model has "
-            "mainly learned *moving vs stopped*, not *driving style*.\n"
-            "* SmartDrive AI is therefore a **complete, leakage-free pipeline and prototype**, whose honest "
-            "evaluation shows what the available labels can and cannot support.")
+            f"* Trained on **UAH-DriveSet**: 6 drivers and cars, each driving the same routes normally and "
+            f"aggressively on instruction. Tested on each driver **after leaving that driver out**.\n"
+            f"* Unseen drivers: macro-F1 **{_num(a, 'test_pooled', 'macro_f1'):.2f}**, aggressive recall "
+            f"**{_num(a, 'test_pooled', 'recall_aggressive'):.2f}**; whole trips: macro-F1 "
+            f"**{_num(a, 'trip_level', 'macro_f1'):.2f}** over 28 trips.\n"
+            f"* Not a speed detector: GPS speed alone reaches only {_num(a, 'baselines', 'gps_speed_only', 'macro_f1'):.2f}, "
+            f"and on subsets where both classes have identical speeds the model still scores "
+            f"{_num(a, 'speed_matched', 'macro_f1'):.2f}.\n"
+            "* The first version (Nazirkar 2021 data) mostly learned *moving vs stopped*; the audit that showed this "
+            "is on the Dataset Explorer page.")
     with right:
         st.markdown("#### Get started")
         st.button("⬆️  Analyse a trip", on_click=go_to, args=("Upload Trip",), width="stretch", type="primary")
-        st.button("🗂️  Explore the dataset", on_click=go_to, args=("Dataset Explorer",), width="stretch")
+        st.button("🗂️  Explore the datasets", on_click=go_to, args=("Dataset Explorer",), width="stretch")
         st.button("🧪  See model performance", on_click=go_to, args=("Model Performance",), width="stretch")
-    if res is None:
-        st.warning("Results files are missing: run `python -m src.train` and `python -m src.evaluate`.")
+    if not a:
+        st.warning("Results are missing: run `python -m src.experiment` and `python -m src.analysis_v2`.")
     ui.disclaimer()
 
 
 def page_dataset() -> None:
     st.title("Dataset Explorer")
-    tab1, tab2, tab3 = st.tabs(["Labelled dataset (training)", "Field dataset (unlabelled)", "Label vs speed"])
-    seg = ui.segments()
-    with tab1:
-        st.markdown(f"**{config.LABELLED_DATASET['name']}**: {config.LABELLED_DATASET['author']} (2021), "
-                    f"Mendeley Data, doi:{config.LABELLED_DATASET['doi']}, {config.LABELLED_DATASET['licence']}.")
+    tabs = st.tabs(["UAH-DriveSet (training)", "Ferreira 2017 (cross-dataset)", "Wawage 2022 (field, unlabelled)",
+                    "Nazirkar 2021 (v1, audited)"])
+    a = ui.analysis_results()
+    with tabs[0]:
+        st.markdown("**UAH-DriveSet**: Romera, Bergasa & Arroyo (2016), *Need data for driving behavior analysis? "
+                    "Presenting the public UAH-DriveSet*, IEEE ITSC, pp. 387–392. Non-commercial research licence; "
+                    "the raw data may **not** be redistributed, so it is not part of this repository "
+                    "(download it with `python scripts/download_dataset.py --dataset uah`).")
         c = st.columns(5)
-        facts = [("Trips", "2", "17 Mar 2021"), ("Sampling", "10 Hz", "1-s clock + row order"),
-                 ("Labelled segments", "17", "9 Normal · 8 Aggressive"),
-                 ("Labelled time", "23.7 min", "9.7 Normal · 14.1 Aggressive"),
-                 ("Drivers", "1", "driver-independent test impossible")]
-        for col, (l, v, s) in zip(c, facts):
+        facts = [("Drivers", "6", "different cars"), ("Trips used", "28", "17 Normal · 11 Aggressive"),
+                 ("Driving time", "356 min", "222 Normal · 134 Aggressive"), ("Sampling", "10 Hz", "iPhone, windscreen mount"),
+                 ("Drowsy trips", "12", "kept separate, never relabelled")]
+        for col, (l, v, s_) in zip(c, facts):
             with col:
-                ui.card(l, v, s)
+                ui.card(l, v, s_)
         st.write("")
-        st.markdown("Accelerometer: **linear acceleration** (gravity removed) in m/s². Gyroscope: **rad/s** "
-                    "(verified against the GPS heading rate). Phone upright on the dashboard. Labels are "
-                    "**segment-level** and were attached to trip rows by verifying that the merged label "
-                    "file equals the two trips concatenated.")
-        if seg is not None:
-            st.plotly_chart(viz.segment_bar(seg), width="stretch")
-            trip_id = st.selectbox("Inspect a labelled trip", ["trip_1714", "trip_1845"])
-            fname = {"trip_1714": "nazirkar_trip_1714.csv", "trip_1845": "nazirkar_trip_1845.csv"}[trip_id]
-            label = next(k for k, v in ui.DEMO_TRIPS.items() if v[0] == fname)
-            state = ui.analyse_demo(label)
-            st.plotly_chart(viz.sensor_timeseries(state.result.signals, ui.trip_segments(trip_id),
-                                                  "Processed signals (shaded = labelled Aggressive)"),
-                            width="stretch")
-            st.dataframe(seg[seg.recording_id == trip_id].round(2), hide_index=True, width="stretch")
-    with tab2:
+        st.markdown(
+            "* **Labels** are the behaviour each driver was *instructed* to perform for the whole trip, on the same "
+            "motorway (25 km) and secondary-road (16 km) routes. A window inherits its trip's label: it means "
+            "\"from an aggressively driven trip\", not \"contains a harsh manoeuvre\".\n"
+            "* **Sensors**: user acceleration (gravity removed, device frame, in g) and attitude angles "
+            "(roll, pitch, yaw: radians, although the reader tool says degrees). No gyroscope rates: rotation "
+            "rates are reconstructed from the attitude.\n"
+            "* **Checks**: the phone x-axis is vertical (gravity), z is longitudinal (correlates with GPS speed "
+            "changes after the GPS's 1.5–2.5 s latency), yaw rate correlates with the GPS course rate (|r| 0.5–0.8).")
+        tl = ui.trip_level_table()
+        if tl is not None:
+            st.markdown("##### Trips and their held-out trip-level scores")
+            st.dataframe(tl.assign(label=tl.label.map(config.CLASS_NAMES)).round(3), hide_index=True,
+                         width="stretch", height=300)
+    with tabs[1]:
+        fx = a.get("ferreira_within_dataset", {})
+        st.markdown("**Ferreira Júnior et al. (2017)**, *Driver behavior profiling: an investigation with different "
+                    "smartphone sensors and machine learning*, PLoS ONE 12(4): e0174959; data on GitHub "
+                    "(jair-jr/driverBehaviorDataset, no licence file: used for analysis only, not redistributed).")
+        st.markdown(
+            f"* 2 drivers, 4 trips, Android phone at ~51 Hz (accelerometer **with** gravity and gyroscope).\n"
+            f"* **{int(_num(fx, 'n_events', default=69))} video-annotated manoeuvres**: aggressive braking, acceleration, "
+            "left/right turns and lane changes, plus non-aggressive events. Time between events is **not** labelled.\n"
+            f"* Used two ways: (1) the UAH model, unchanged, on these events (cross-dataset); (2) a small "
+            f"manoeuvre-level classifier, leave-one-trip-out: macro-F1 **{_num(fx, 'macro_f1'):.2f}**, "
+            f"AUC {_num(fx, 'roc_auc'):.2f}.")
+        p = ui.figure_path("ferreira_cross_dataset.png")
+        if p:
+            st.image(str(p), width=720)
+    with tabs[2]:
         st.markdown(f"**{config.FIELD_DATASET['name']}**: {config.FIELD_DATASET['author']} (2022), Mendeley "
                     f"Data, doi:{config.FIELD_DATASET['doi']}; *Data in Brief* 41:107992. "
                     f"{config.FIELD_DATASET['licence']}.")
         st.markdown(
-            "* **No behaviour labels** are included, so this dataset cannot train or test a classifier.\n"
-            "* Accelerometer and gyroscope are in separate files with millisecond counters; they are aligned "
-            "by time on a shared grid.\n"
-            "* **63–97 %** of rows are exact repeats. After the first 1–3 minutes of every recording the "
-            "values **freeze** (logger stall), so only that early part is genuine.\n"
-            "* Gyroscope values are in rad/s (documented as °/s); the accelerometer includes gravity "
-            "(phone lying nearly flat).\n"
-            "* The demo files contain only the genuine, de-duplicated part.")
+            "* **No behaviour labels** exist (folder suffixes S/R mean start/return trip), so it cannot train or test.\n"
+            "* 63–97 % of rows are exact repeats and values **freeze** after the first 1–3 minutes of each "
+            "recording; only that early part is genuine. The demo files contain only that part.\n"
+            "* Gyroscope values are in rad/s (documented as °/s); the accelerometer includes gravity.")
         inv_p = config.REPORTS_DIR / "dataset_inventory.csv"
         if inv_p.exists():
             inv = pd.read_csv(inv_p)
             inv = inv[inv.present.astype(bool)][["recording_id", "collection", "sensor", "rows_raw", "ms_span_s",
                                                  "exact_repeat_pct", "frozen_seconds", "genuine_seconds_est"]]
-            st.dataframe(inv, hide_index=True, width="stretch", height=320)
-    with tab3:
+            st.dataframe(inv, hide_index=True, width="stretch", height=300)
+    with tabs[3]:
+        leg = ui.legacy_results()
+        au, la = leg.get("nazirkar_audit", {}), leg.get("analysis_results", {})
+        st.markdown(f"**{config.LABELLED_DATASET['name']}**: {config.LABELLED_DATASET['author']} (2021), "
+                    f"doi:{config.LABELLED_DATASET['doi']}, CC BY 4.0. **Trained pipeline v1; no longer deployed.**")
+        pl = au.get("per_label", {})
+        st.markdown(
+            f"* One driver, two trips, 17 segments whose labels strictly alternate Normal/Aggressive.\n"
+            f"* **{100 * _num(pl, 'Normal', 'time_share_stationary'):.0f} %** of *Normal* time is stationary "
+            f"(< 0.5 m/s); every Normal segment averages ≤ {_num(pl, 'Normal', 'max_segment_mean_speed'):.1f} m/s, every "
+            f"Aggressive one ≥ {_num(pl, 'Aggressive', 'min_segment_mean_speed'):.1f} m/s.\n"
+            f"* Only {_num(au, 'windows_10s', 'moving_windows_per_label', 'Normal', default=0):.0f} moving Normal "
+            "10 s windows exist, most from one segment, so driving *style* cannot be learned or tested.\n"
+            f"* v1 results: macro-F1 {_num(la, 'proper_leave_one_trip_out', 'macro_f1'):.2f}, but GPS speed alone "
+            f"{_num(la, 'speed_only_baseline', 'macro_f1'):.2f} and moving-only {_num(la, 'moving_only', 'macro_f1'):.2f} "
+            "(chance). Conclusion: the labels encode moving vs stopped. This is why pipeline v2 moved to UAH-DriveSet.")
+        seg = ui.segments()
         if seg is not None:
             st.plotly_chart(viz.speed_vs_label(seg), width="stretch")
-            st.markdown("Every *Normal* segment has a mean speed of at most 2.2 m/s and every *Aggressive* "
-                        "segment at least 4.3 m/s. Labels and vehicle motion are therefore entangled. Speed "
-                        "is never a model input, but the inertial signals reflect motion, so a classifier can "
-                        "succeed by detecting motion alone. The Model Performance page quantifies this.")
 
 
 def page_upload() -> None:
     st.title("Upload Trip")
-    st.markdown("Analyse one of the demo trips, or upload your own recording.")
+    st.markdown("Analyse a demo trip, a UAH-DriveSet trip (if you downloaded the licensed dataset), or your own recording.")
     with st.expander("Accepted file formats", expanded=False):
         st.markdown(
             "**Single CSV** with columns `time_s, acc_x, acc_y, acc_z, gyro_x, gyro_y, gyro_z` (time in seconds, "
-            "acceleration in m/s², angular velocity in rad/s or deg/s). Common aliases (`t`, `ax`, `gx`, …) "
-            "and the Nazirkar trip format (`Time`, `Acc X`, …, `gyro_z`) are recognised.\n\n"
-            "**Sensor Record pair**: `Accelerometer.csv` + `Gyroscope.csv` with `Timestamp, Milliseconds, X, Y, Z` "
-            "(the Wawage dataset's format).\n\n"
-            "Requirements: at least 10 s of data, sampled at roughly 10 Hz or faster. Raw accelerometer data "
-            "(including gravity) is detected automatically and gravity is removed. Readings are cleaned, "
-            "resampled to 10 Hz and filtered exactly as in training.")
+            "acceleration in m/s², angular velocity in rad/s or deg/s). Common aliases (`t`, `ax`, `gx`, …) are "
+            "recognised.\n\n"
+            "**Sensor Record pair**: `Accelerometer.csv` + `Gyroscope.csv` with `Timestamp, Milliseconds, X, Y, Z`.\n\n"
+            "Requirements: the **raw accelerometer including gravity** (the model needs gravity's direction to "
+            "separate driving forces from road vibration; linear-only data is refused with an explanation), a phone "
+            "fixed in a mount, at least one full window of gap-free data (preferably several minutes), sampled at "
+            "≈10 Hz or faster. Processing is exactly the code used in training.")
     c1, c2 = st.columns(2)
     gyro_unit = c1.radio("Gyroscope unit", ["rad/s", "deg/s"], horizontal=True)
-    accel = c2.radio("Accelerometer", ["auto", "linear", "raw"], horizontal=True,
+    accel = c2.radio("Accelerometer", ["auto", "raw", "linear"], horizontal=True,
                      help="auto: detect gravity from the median magnitude (8–11.8 m/s² → raw)")
-    src = st.radio("Source", ["Demo trip", "Upload single CSV", "Upload Sensor Record pair"], horizontal=True)
+    uah = ui.uah_trips()
+    sources = ["Demo trip"] + (["UAH-DriveSet trip (local copy)"] if len(uah) else []) + \
+              ["Upload single CSV", "Upload Sensor Record pair"]
+    src = st.radio("Source", sources, horizontal=True)
     state = None
     if src == "Demo trip":
         label = st.selectbox("Demo trip", list(ui.DEMO_TRIPS))
         if st.button("Analyse demo trip", type="primary"):
             with st.spinner("Processing…"):
                 state = ui.analyse_demo(label, gyro_unit, accel)
+    elif src.startswith("UAH"):
+        opts = uah.trip_id.tolist()
+        tid = st.selectbox("Trip (instructed behaviour in the name)", opts,
+                           format_func=lambda t: f"{t.split('-')[2]} · {t.split('-')[3]} · {t.split('-')[4]} · {t[:8]}")
+        if st.button("Analyse UAH trip", type="primary"):
+            with st.spinner("Converting and processing…"):
+                state = ui.analyse_uah(tid)
     elif src == "Upload single CSV":
         f = st.file_uploader("Trip CSV", type=["csv", "txt"])
         if f is not None and st.button("Analyse upload", type="primary"):
             with st.spinner("Validating and processing…"):
                 state = ui.analyse_upload(f.name, f.getvalue(), gyro_unit, accel)
     else:
-        a, g = st.columns(2)
-        fa = a.file_uploader("Accelerometer.csv", type=["csv"])
-        fg = g.file_uploader("Gyroscope.csv", type=["csv"])
+        a_, g_ = st.columns(2)
+        fa = a_.file_uploader("Accelerometer.csv", type=["csv"])
+        fg = g_.file_uploader("Gyroscope.csv", type=["csv"])
         if fa is not None and fg is not None and st.button("Analyse pair", type="primary"):
             with st.spinner("Synchronising and processing…"):
                 state = ui.analyse_sensor_record(f"{fa.name} + {fg.name}", fa.getvalue(), fg.getvalue(),
@@ -187,12 +230,12 @@ def page_upload() -> None:
     if trip.report is not None:
         r = trip.report
         st.markdown("##### Validation")
-        s = r.stats
+        s_ = r.stats
         cols = st.columns(4)
-        cols[0].metric("Rows", f"{s.get('rows', 0):,}")
-        cols[1].metric("Duration", f"{s.get('duration_s', 0):.1f} s")
-        cols[2].metric("Estimated rate", f"{s.get('estimated_hz') or float('nan'):.1f} Hz")
-        cols[3].metric("Missing", f"{s.get('missing_pct', 0):.1f} %")
+        cols[0].metric("Rows", f"{s_.get('rows', 0):,}")
+        cols[1].metric("Duration", f"{s_.get('duration_s', 0):.1f} s")
+        cols[2].metric("Estimated rate", f"{s_.get('estimated_hz') or float('nan'):.1f} Hz")
+        cols[3].metric("Missing", f"{s_.get('missing_pct', 0):.1f} %")
         for e in r.errors:
             st.error(e)
         for w in r.warnings:
@@ -200,12 +243,12 @@ def page_upload() -> None:
     if trip.error:
         st.error(f"The trip could not be analysed: {trip.error}")
         return
-    rep = ui.preprocessing_details(trip)
     with st.expander("Preprocessing report"):
-        st.json(rep, expanded=False)
+        st.json(ui.preprocessing_details(trip), expanded=False)
     sm = trip.result.summary
-    st.success(f"Analysed {sm['analysed_duration_s']:.0f} s in {sm['n_windows']} windows. "
-               f"Overall: **{sm['overall_prediction']}** · risk index **{sm['risk_index']:.0f}** ({sm['risk_band']}).")
+    st.success(f"Analysed {sm['analysed_duration_s']:.0f} s in {sm['n_windows']} windows. Trip verdict: "
+               f"**{sm['overall_prediction']}** (mean P(aggressive) {sm['mean_prob_aggressive']:.2f}) · experimental "
+               f"risk index {sm['risk_index']:.0f} ({sm['risk_band']}).")
     b1, b2, b3 = st.columns(3)
     b1.button("🚗 Behaviour analysis", on_click=go_to, args=("Driving Behaviour Analysis",), width="stretch")
     b2.button("📈 Risk timeline", on_click=go_to, args=("Risk Timeline",), width="stretch")
@@ -220,41 +263,44 @@ def page_behaviour() -> None:
     ui.trip_badge(trip, on_analysis_page=True)
     res, sm = trip.result, trip.result.summary
     win = res.windows
+    st.markdown("##### Validated outputs")
     c = st.columns(4)
     color = viz.AGGRESSIVE if sm["overall_prediction"] == "Aggressive" else viz.NORMAL
     with c[0]:
-        ui.card("Overall prediction", sm["overall_prediction"], "majority of analysed time", color)
+        ui.card("Trip verdict", sm["overall_prediction"], "rule: Aggressive if mean P ≥ 0.5", color)
     with c[1]:
+        ui.card("Mean P(aggressive)", f"{sm['mean_prob_aggressive']:.2f}", f"{sm['model']} · {sm['window_s']:g} s windows")
+    with c[2]:
+        ui.card("Windows", f"{sm['n_windows']}", " · ".join(f"{k} {v}" for k, v in sm["window_counts"].items()))
+    with c[3]:
         ui.card("Aggressive time", f"{100 * sm['aggressive_time_share']:.0f} %",
                 f"of {sm['analysed_duration_s']:.0f} s analysed")
-    with c[2]:
-        ui.card("Windows", f"{sm['n_windows']}",
-                " · ".join(f"{k} {v}" for k, v in sm["window_counts"].items()))
-    with c[3]:
-        ui.card("Mean P(aggressive)", f"{sm['mean_prob_aggressive']:.2f}",
-                f"{sm['model']} · {sm['window_s']:g} s windows")
     st.write("")
-    segs = ui.trip_segments(trip.recording_id)
-    st.plotly_chart(viz.window_probabilities(win, segs), width="stretch")
+    st.plotly_chart(viz.window_probabilities(win), width="stretch")
     l, r = st.columns(2)
     l.plotly_chart(viz.class_donut(sm), width="stretch")
     r.plotly_chart(viz.confidence_histogram(win), width="stretch")
+    st.caption("Window probabilities come from a model whose discrimination was validated on unseen drivers "
+               "(AUC on the Model Performance page). They are not calibrated to any real-world rate of aggressive driving.")
 
-    if trip.kind == "labelled":
+    if trip.kind == "uah":
         ho = ui.heldout_predictions()
+        tl = ui.trip_level_table()
         if ho is not None:
-            h = ho[ho.test_trip == trip.recording_id]
-            m = evaluate.compute_metrics(h.y_true, h.y_pred, h.prob_aggressive)
-            st.markdown("##### Genuine held-out performance on this trip")
-            st.markdown(f"When this trip was held out (the model was trained on the *other* trip only): "
-                        f"accuracy **{m['accuracy']:.2f}**, macro-F1 **{m['macro_f1']:.2f}**, "
-                        f"aggressive recall **{m['recall_aggressive']:.2f}**, normal recall "
-                        f"**{m['recall_normal']:.2f}** over {len(h)} windows (TN {m['tn']}, FP {m['fp']}, "
-                        f"FN {m['fn']}, TP {m['tp']}).")
+            h = ho[ho.trip_id == trip.recording_id]
+            if len(h):
+                truth = config.CLASS_NAMES[int(h.label.iloc[0])]
+                st.markdown("##### Genuine held-out result for this trip")
+                t = tl[tl.trip_id == trip.recording_id].iloc[0] if tl is not None else None
+                st.markdown(
+                    f"Instructed behaviour: **{truth}**. Scored by the model trained **without driver "
+                    f"{h.driver.iloc[0]}**: mean P(aggressive) **{h.proba.mean():.2f}** → trip verdict "
+                    f"**{config.CLASS_NAMES[int(h.proba.mean() >= 0.5)]}**; "
+                    f"{100 * (h.pred == h.label).mean():.0f} % of its {len(h)} windows correct.")
 
     st.markdown("##### Inspect a window")
-    labels = [f"#{i}: {r.t_start:.0f}–{r.t_end:.0f} s · {r.predicted_class} ({r.prob_aggressive:.2f})"
-              for i, r in enumerate(win.itertuples())]
+    labels = [f"#{i}: {r_.t_start:.0f}–{r_.t_end:.0f} s · {r_.predicted_class} ({r_.prob_aggressive:.2f})"
+              for i, r_ in enumerate(win.itertuples())]
     default = int(np.argmax(win.prob_aggressive.to_numpy()))
     i = st.selectbox("Window", range(len(win)), index=default, format_func=lambda k: labels[k])
     contrib = predict.explain_window(ui.get_bundle(), res.features, i, top_k=6)
@@ -264,14 +310,13 @@ def page_behaviour() -> None:
         row = win.iloc[i]
         st.markdown(f"**Prediction:** {row.predicted_class} (confidence {row.confidence:.2f})")
         top = [predict.describe_feature(f) for f, v in contrib[:3] if v > 0]
-        if row.predicted_class == "Aggressive" and top:
-            st.markdown("Main factors towards *Aggressive*: " + ", ".join(top) + ".")
-        else:
-            low = [predict.describe_feature(f) for f, v in contrib[:3] if v < 0]
-            if low:
-                st.markdown("Main factors towards *Normal*: " + ", ".join(low) + ".")
-        st.caption("Contributions are standardised feature value × model coefficient (log-odds). They describe "
-                   "what the model relies on, not physical causes.")
+        low = [predict.describe_feature(f) for f, v in contrib[:3] if v < 0]
+        if top:
+            st.markdown("Pushing towards *Aggressive*: " + "; ".join(top) + ".")
+        if low:
+            st.markdown("Pushing towards *Normal*: " + "; ".join(low) + ".")
+        st.caption("Occlusion contributions: change in P(aggressive) when the feature is replaced by this trip's "
+                   "median. They describe what the model relies on, not physical causes.")
     with st.expander("All windows"):
         show = win[["t_start", "t_end", "predicted_class", "prob_aggressive", "confidence"]].round(3)
         st.dataframe(show, hide_index=True, width="stretch")
@@ -286,6 +331,9 @@ def page_risk() -> None:
     if trip is None:
         return
     ui.trip_badge(trip)
+    st.warning("**Experimental indicator.** The risk index re-expresses the model's window predictions as a share "
+               "of time. It is not an accident probability and was not validated against crashes, claims or expert "
+               "ratings. The validated outputs are on the Driving Behaviour Analysis page.", icon="🧪")
     sm, win = trip.result.summary, trip.result.windows
     l, r = st.columns([2, 3])
     l.plotly_chart(viz.risk_gauge(sm["risk_index"], sm["risk_band"]), width="stretch")
@@ -295,18 +343,14 @@ def page_risk() -> None:
         st.markdown(
             "Windows overlap by 50 %, so most moments are covered by two windows. Each 0.1 s moment gets the "
             "**average** P(aggressive) of the windows covering it and counts as aggressive if that average is "
-            "≥ 0.5. **Every moment is counted exactly once**, avoiding the double counting of a per-window count.")
+            "≥ 0.5. **Every moment is counted exactly once.**")
         st.markdown(f"Analysed **{sm['analysed_duration_s']:.0f} s**, of which predicted aggressive: "
                     f"**{sm['aggressive_time_share'] * sm['analysed_duration_s']:.0f} s** → R = "
-                    f"**{sm['risk_index']:.1f}** ({sm['risk_band']}). Per-window count for comparison: "
-                    f"{sm['naive_window_risk']:.1f}.")
+                    f"**{sm['risk_index']:.1f}** ({sm['risk_band']}).")
         bands = " · ".join(f"{name} ≤ {hi}" for hi, name in config.RISK_BANDS)
-        st.caption(f"Bands: {bands}. The thresholds are a presentation choice, not calibrated against crash data.")
-    segs = ui.trip_segments(trip.recording_id)
-    st.plotly_chart(viz.risk_timeline(win, segs), width="stretch")
+        st.caption(f"Bands: {bands}. Presentation choices, not calibrated thresholds.")
+    st.plotly_chart(viz.risk_timeline(win), width="stretch")
     st.plotly_chart(viz.cumulative_risk(win), width="stretch")
-    st.error("The risk index summarises model predictions. It is **experimental**, it is **not** an accident "
-             "probability, and it has not been validated against safety outcomes.", icon="⚠️")
 
 
 def page_sensors() -> None:
@@ -320,81 +364,97 @@ def page_sensors() -> None:
     c = st.columns(4)
     c[0].metric("Analysed grid points", f"{len(sig):,}")
     c[1].metric("Gap-free segments", f"{sig['segment'].nunique()}")
-    c[2].metric("Input accelerometer", "raw → gravity removed" if rep.get("accel_includes_gravity") else "linear")
-    c[3].metric("Low-pass cutoff", f"{config.LOWPASS_CUTOFF_HZ:g} Hz")
-    segs = ui.trip_segments(trip.recording_id)
-    st.plotly_chart(viz.sensor_timeseries(sig, segs, "Processed sensor signals (10 Hz)"), width="stretch")
-    unf = ui.unfiltered_signals(trip)
-    if unf is not None:
-        col = st.selectbox("Signal for before/after filtering", config.SENSOR_COLS)
-        t0 = float(sig.t.min())
-        start = st.slider("Start of 30 s view (s)", t0, max(t0, float(sig.t.max()) - 30), t0, step=5.0)
-        st.plotly_chart(viz.raw_vs_filtered(unf, sig, col, start, start + 30), width="stretch")
-    l, r = st.columns(2)
-    l.plotly_chart(viz.spectrum(unf if unf is not None else sig, config.ACC_COLS), width="stretch")
-    r.plotly_chart(viz.spectrum(unf if unf is not None else sig, config.GYRO_COLS), width="stretch")
-    st.markdown("##### Compared with the training data")
-    ref = ui.training_reference()
-    l, r = st.columns(2)
-    l.plotly_chart(viz.magnitude_histogram(sig, ref, "acc_mag", "m/s²"), width="stretch")
-    r.plotly_chart(viz.magnitude_histogram(sig, ref, "gyro_mag", "rad/s"), width="stretch")
-    st.caption("If this trip's distributions lie far outside the training data, predictions are less reliable "
-               "(different phone, mount, vehicle or road).")
+    c[2].metric("Input accelerometer", "raw" if rep.get("accel_includes_gravity") else "linear",
+                 help="raw = gravity included, so vertical and yaw can be measured")
+    c[3].metric("Filters (Hz)", f"{config.MOTION_GRAVITY_CUTOFF_HZ:g} / {config.LOWPASS_CUTOFF_HZ:g}",
+                help="gravity estimate low-pass / noise low-pass")
+    st.plotly_chart(viz.motion_timeseries(sig, "Model input signals (orientation-independent, 10 Hz)"), width="stretch")
+    ref = ui.feature_reference()
+    b = ui.get_bundle()
+    if ref is not None:
+        feats = [f for f in ["a_h__p95", "a_h__std", "jerk_h__p95", "a_v__std", "yaw_rate__p95abs", "w_mag__mean"]
+                 if f in trip.result.features.columns]
+        st.plotly_chart(viz.feature_vs_training(trip.result.features + 1e-4, ref.assign(
+            p5=ref.p5 + 1e-4, p50=ref.p50 + 1e-4, p95=ref.p95 + 1e-4), feats, predict.describe_feature),
+                        width="stretch")
+        st.caption("If this trip's medians lie outside both training ranges, the phone, mount, car or road differ "
+                   "from UAH-DriveSet and predictions are less reliable (domain shift).")
+    with st.expander("Raw axes, filtering and spectra"):
+        st.plotly_chart(viz.sensor_timeseries(sig, None, "Processed sensor axes (linear acceleration, angular velocity)"),
+                        width="stretch")
+        unf = ui.unfiltered_signals(trip)
+        if unf is not None:
+            col = st.selectbox("Signal for before/after filtering", config.SENSOR_COLS)
+            t0 = float(sig.t.min())
+            start = st.slider("Start of 30 s view (s)", t0, max(t0, float(sig.t.max()) - 30), t0, step=5.0)
+            st.plotly_chart(viz.raw_vs_filtered(unf, sig, col, start, start + 30), width="stretch")
+        l, r = st.columns(2)
+        l.plotly_chart(viz.spectrum(unf if unf is not None else sig, config.ACC_COLS), width="stretch")
+        r.plotly_chart(viz.spectrum(unf if unf is not None else sig, config.GYRO_COLS), width="stretch")
+    st.caption(f"Model: {b['algorithm']}, features: {', '.join(b['feature_names'][:4])}, … ({len(b['feature_names'])}).")
 
 
 def page_performance() -> None:
     st.title("Model Performance")
     res, a = ui.results_table(), ui.analysis_results()
     if res is None or not a:
-        st.warning("Run `python -m src.train` and `python -m src.evaluate` to produce the results.")
+        st.warning("Run `python -m src.experiment` and `python -m src.analysis_v2` to produce the results.")
         return
     sel = a["selection"]
     st.markdown(
-        f"**Protocol.** Outer loop: leave-one-trip-out test (train on one trip, test on the other). "
-        f"Inner loop: segment-grouped 4-fold cross-validation for tuning. Window size, feature set and algorithm "
-        f"were **selected on validation macro-F1 only**: **{sel['model']}**, {sel['window_s']:g} s windows, "
-        f"{sel['feature_set'].replace('_', '-')} features (validation {sel['val_macro_f1']:.3f}).")
-    tbl = res[(res.window_s == sel["window_s"]) & (res.feature_set == sel["feature_set"])].copy()
-    st.plotly_chart(viz.model_comparison(tbl, a["speed_only_baseline"]["macro_f1"]), width="stretch")
-    cols = {"model": "Model", "train_macro_f1": "Train F1", "val_macro_f1": "Val F1", "test_accuracy": "Accuracy",
+        f"**Protocol.** Outer loop: **leave-one-driver-out** (6 folds): each driver's trips are scored by a model "
+        f"that never saw that driver, car or mount. Inner loop: leave-one-driver-out grid search over the other 5 "
+        f"drivers. Window length and algorithm were **selected on validation macro-F1 only**: **{sel['model']}**, "
+        f"{sel['window_s']:g} s windows (validation {sel['val_macro_f1']:.3f}). Class weights from training folds only.")
+    tbl = res[res.window_s == sel["window_s"]].copy()
+    st.plotly_chart(viz.model_comparison(tbl, _num(a, "baselines", "gps_speed_only", "macro_f1"), sel["model"]),
+                    width="stretch")
+    cols = {"model": "Model", "val_macro_f1": "Val F1", "test_accuracy": "Accuracy",
             "test_precision_aggressive": "Precision (Agg)", "test_recall_aggressive": "Recall (Agg)",
-            "test_recall_normal": "Recall (Norm)", "test_macro_f1": "Test macro-F1", "test_balanced_accuracy":
-            "Balanced acc.", "test_roc_auc": "ROC-AUC", "moving_macro_f1": "Moving-only F1"}
+            "test_recall_normal": "Recall (Norm)", "test_macro_f1": "Test macro-F1",
+            "test_balanced_accuracy": "Balanced acc.", "test_roc_auc": "ROC-AUC",
+            "test_macro_f1_driver_min": "Worst driver F1"}
     st.dataframe(tbl[list(cols)].rename(columns=cols).round(3), hide_index=True, width="stretch")
     l, r = st.columns(2)
     model = l.selectbox("Confusion matrix for", tbl.model.tolist(), index=tbl.model.tolist().index(sel["model"]))
     l.plotly_chart(viz.confusion_heatmap(tbl[tbl.model == model].iloc[0]), width="stretch")
-    fs = r.radio("Feature set", config.FEATURE_SETS, index=config.FEATURE_SETS.index(sel["feature_set"]),
-                 horizontal=True)
-    r.plotly_chart(viz.window_effect(res, fs), width="stretch")
+    r.plotly_chart(viz.window_effect(res, sel["model"]), width="stretch")
 
     st.markdown("### Validity checks")
+    b = a["baselines"]
     v = pd.DataFrame({
-        "Selected model (inertial)": a["proper_leave_one_trip_out"],
-        "GPS-speed-only baseline": a["speed_only_baseline"],
+        "Selected model": a["test_pooled"],
+        "Majority class": b["majority_class"],
+        "GPS speed only (reference)": b["gps_speed_only"],
+        "Rule: a_h 95th percentile": b["rule_a_h_p95"],
+        "Moving > 20 km/h only": a["moving_only"],
+        "Speed-matched subsets": a["speed_matched"],
+        "Trip level (28 trips)": a["trip_level"],
         "Leaky random split (wrong)": a["leaky_random_split"],
-        "Moving windows only": a["moving_only"],
-    }).loc[["macro_f1", "balanced_accuracy", "roc_auc"]].T.round(3)
+    }).reindex(["macro_f1", "balanced_accuracy", "roc_auc", "recall_aggressive"]).T.astype(float).round(3)
     st.dataframe(v, width="stretch")
+    sm_ = a["speed_matched"]
     st.markdown(
-        "* **Speed baseline:** a one-feature model using mean GPS speed beats every inertial model, so the labels "
-        "are largely predictable from motion.\n"
-        "* **Moving windows only:** restricted to windows where the car moves, the model is at chance level. "
-        "Models trained only on moving windows also fail (AUC < 0.5).\n"
-        "* **Leaky split:** random window splits share overlapping samples between train and test and inflate "
-        "the score. Every reported result uses trip-level splits.")
-    st.markdown("### Explainability and figures")
-    figs = [("shap_summary.png", "SHAP values of the deployed model"),
-            ("permutation_importance.png", "Permutation importance on held-out trips"),
-            ("speed_confound.png", "Predictions vs speed"), ("roc_curves.png", "ROC curves"),
-            ("classwise_precision_recall.png", "Class-wise precision and recall"),
-            ("confusion_matrices.png", "Confusion matrices (all models)")]
+        f"* **Speed is not the shortcut.** GPS speed alone: macro-F1 {b['gps_speed_only']['macro_f1']:.2f}. In "
+        f"speed-matched subsets (equal speed distributions per road type, speed AUC {sm_['speed_auc']:.2f}) the "
+        f"model keeps macro-F1 {sm_['macro_f1']:.2f}.\n"
+        f"* **Moving only** (every sample > 20 km/h): macro-F1 {a['moving_only']['macro_f1']:.2f} on "
+        f"{a['moving_only']['n']} windows.\n"
+        f"* **Leaky split**: a random window split reports {a['leaky_random_split']['macro_f1']:.2f}; all reported "
+        f"numbers use driver-level splits.")
+    st.markdown("### Sensor ablation")
+    ab = pd.DataFrame(a["ablation"]).T[["n_features", "val_macro_f1", "macro_f1", "roc_auc", "recall_aggressive"]]
+    st.dataframe(ab.astype(float).round(3), width="stretch")
+    st.markdown("### Figures")
+    figs = [("per_driver.png", "Each unseen driver"), ("trip_level.png", "Trip-level scores"),
+            ("speed_vs_probability.png", "Predictions vs speed"), ("permutation_importance.png", "Permutation importance"),
+            ("shap_summary.png", "SHAP (final model)"), ("roc_curves.png", "ROC curves")]
     for i in range(0, len(figs), 2):
-        cols = st.columns(2)
-        for c, (f, cap) in zip(cols, figs[i:i + 2]):
+        cs = st.columns(2)
+        for c_, (f, cap) in zip(cs, figs[i:i + 2]):
             p = ui.figure_path(f)
             if p:
-                c.image(str(p), caption=cap, width="stretch")
+                c_.image(str(p), caption=cap, width="stretch")
 
 
 def page_about() -> None:
@@ -402,33 +462,34 @@ def page_about() -> None:
     card = ui.model_card()
     st.markdown(
         "SmartDrive AI is an AIML Engineering Laboratory project (domain: automobiles). It classifies driving "
-        "behaviour from smartphone accelerometer and gyroscope data and summarises a trip with an experimental "
-        "risk index. Everything, from data verification to the GUI, is implemented in Python and shares one "
-        "preprocessing and feature pipeline between training, the command-line tool and this dashboard.")
-    st.markdown("#### Datasets (both CC BY 4.0)")
+        "behaviour (Normal vs Aggressive) from smartphone motion sensors. One preprocessing and feature pipeline "
+        "is shared by training, the command-line tool and this dashboard.")
+    st.markdown("#### Datasets")
     st.markdown(
-        f"1. Nazirkar, S. (2021). *{config.LABELLED_DATASET['name']}* (v1). Mendeley Data. "
-        f"https://doi.org/{config.LABELLED_DATASET['doi']}. **Training and evaluation.**\n"
-        f"2. Wawage, P. & Deshpande, Y. (2022). *{config.FIELD_DATASET['name']}* (v2). Mendeley Data. "
-        f"https://doi.org/{config.FIELD_DATASET['doi']}; *Data in Brief* 41, 107992. **Unlabelled field "
-        "demonstrations only.**")
+        "1. Romera, E., Bergasa, L. M. & Arroyo, R. (2016). Need data for driving behavior analysis? Presenting the "
+        "public UAH-DriveSet. *IEEE ITSC*, 387–392. **Training and evaluation** (non-commercial licence, not redistributed).\n"
+        "2. Ferreira Júnior, J. et al. (2017). Driver behavior profiling: an investigation with different smartphone "
+        "sensors and machine learning. *PLoS ONE* 12(4): e0174959. **Cross-dataset test.**\n"
+        f"3. Wawage, P. & Deshpande, Y. (2022). *{config.FIELD_DATASET['name']}* (v2). Mendeley Data. "
+        f"https://doi.org/{config.FIELD_DATASET['doi']}. **Unlabelled demos** (CC BY 4.0).\n"
+        f"4. Nazirkar, S. (2021). *{config.LABELLED_DATASET['name']}* (v1). Mendeley Data. "
+        f"https://doi.org/{config.LABELLED_DATASET['doi']}. **Pipeline v1, audited and retired** (CC BY 4.0).")
     st.markdown("#### Limitations")
     st.markdown(
-        "* One driver, one phone, two trips, 17 labelled segments: results cannot generalise to other drivers, "
-        "vehicles or phones, and driver-independent evaluation was impossible.\n"
-        "* Labels coincide with moving vs stationary; the model does not demonstrably detect driving *style*.\n"
-        "* Two classes only (Normal/Aggressive). The dataset has no 'drowsy' or 'risky' class, and none was "
-        "invented.\n"
-        "* The field dataset has no labels, freezes after the first minutes of each recording, and comes from a "
-        "different phone mount (domain shift).\n"
-        "* The risk index is not an accident predictor and is not calibrated against safety outcomes.")
+        "* 6 drivers, one phone model and app, two routes in Spain: generalisation to other countries, phones and "
+        "vehicles is untested beyond the small Ferreira check.\n"
+        "* Labels are *instructed* trip-level behaviour; individual windows of an aggressive trip can be calm.\n"
+        "* UAH has no gyroscope rates; rotation features come from attitude angles, while uploads use a gyroscope.\n"
+        "* Two classes only. *Drowsy* trips exist in UAH but are a different construct and were never merged into "
+        "either class.\n"
+        "* The risk index is experimental and not an accident predictor.")
     st.markdown("#### Model card")
     if card:
         st.json({k: card[k] for k in card if k != "feature_names"}, expanded=False)
     st.markdown("#### Reproduce")
-    st.code("pip install -r requirements.txt\npython scripts/download_dataset.py   # field dataset\n"
-            "python -m src.train && python -m src.evaluate\npython -m pytest\nstreamlit run app/dashboard.py",
-            language="bash")
+    st.code("pip install -r requirements.txt\npython scripts/download_dataset.py --dataset uah   # accept the UAH licence\n"
+            "python -m src.experiment && python -m src.analysis_v2 && python -m src.figures_v2\n"
+            "python -m pytest\nstreamlit run app/dashboard.py", language="bash")
     ui.disclaimer()
 
 
@@ -459,7 +520,8 @@ def main() -> None:
         if trip and trip.result is not None:
             sm = trip.result.summary
             st.markdown(f"**Current trip**  \n{trip.name}")
-            st.markdown(f"{sm['overall_prediction']} · risk {sm['risk_index']:.0f} ({sm['risk_band']})")
+            st.markdown(f"{sm['overall_prediction']} (P {sm['mean_prob_aggressive']:.2f}) · experimental risk "
+                        f"{sm['risk_index']:.0f}")
         else:
             st.caption("No trip analysed yet.")
 
