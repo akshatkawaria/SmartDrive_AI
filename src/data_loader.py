@@ -341,6 +341,20 @@ def load_uah_trip(path: FileLike) -> pd.DataFrame:
     return out
 
 
+def load_uah_gps(path: FileLike) -> pd.DataFrame:
+    """UAH RAW_GPS.txt (1 Hz) -> t (s, same clock as RAW_ACCELEROMETERS), speed_kmh, lat, lon, course (deg).
+
+    For **display only** (route replay in the app). GPS is never a model input."""
+    g = np.loadtxt(Path(path) / "RAW_GPS.txt", ndmin=2)
+    if g.shape[1] < 8:
+        raise DataFormatError(f"{Path(path).name}: RAW_GPS has {g.shape[1]} columns, expected ≥ 8")
+    g = g[np.isfinite(g[:, [0, 1, 2, 3]]).all(axis=1)]
+    g = g[(np.abs(g[:, 2]) > 1e-6) & (np.abs(g[:, 3]) > 1e-6)]          # drop (0, 0) fixes
+    g = g[np.r_[True, np.diff(g[:, 0]) > 0]] if len(g) else g
+    return pd.DataFrame({config.TIME_COL: g[:, 0], "speed_kmh": g[:, 1], "lat": g[:, 2], "lon": g[:, 3],
+                         "course": g[:, 7]})
+
+
 def uah_to_canonical(frame: pd.DataFrame) -> pd.DataFrame:
     """Convert a ``load_uah_trip`` frame into the canonical *upload* format (raw accelerometer
     incl. gravity + 3-axis gyroscope), so UAH trips go through exactly the same inference

@@ -5,7 +5,7 @@ AIML Engineering Laboratory project · Domain: Automobiles
 
 SmartDrive AI takes a phone's accelerometer and gyroscope recording of a trip, validates and cleans it, and computes **orientation-invariant motion signals**. These are horizontal and vertical acceleration, horizontal jerk, yaw rate and total rotation. It classifies 60-second windows as **Normal** or **Aggressive** and gives a trip verdict: Aggressive if the mean window probability is ≥ 0.5. The **experimental**, time-based risk index is shown separately from that validated verdict. An 8-page Streamlit dashboard and a command-line tool run the same code as training.
 
-![Dashboard](reports/figures/app/4_behaviour.png)
+![Dashboard](reports/figures/app/1_overview.png)
 
 ## Key results (pipeline v2, held-out drivers)
 
@@ -129,8 +129,10 @@ python scripts/export_slides_outline.py
 To screenshot every app page and check it for errors, start the app with `--server.port 8599` and run:
 
 ```bash
-node scripts/screenshot_app.js
+node scripts/screenshot_app.js uah --mobile
 ```
+
+(`demo` instead of `uah` if the licensed UAH copy is absent; `--mobile` adds phone-width captures in `reports/figures/app/mobile/`.)
 
 The v1 audit (`python scripts/audit_nazirkar.py`) needs the Nazirkar CSVs in `data/raw/nazirkar_2021/`.
 

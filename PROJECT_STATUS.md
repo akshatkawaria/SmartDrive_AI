@@ -35,7 +35,7 @@ The results were re-derived independently, and a label-permutation test was run 
 | 6 | App: same preprocessing; validated vs experimental outputs separated; misleading claims removed | ✅ | train/upload parity test; GUI == CLI test; verdict vs experimental risk index; out-of-range warning; linear-only refused; screenshots `reports/figures/app/` (no page errors) |
 | 7 | All documentation updated | ✅ | notebooks 01–07 (v2, executed); dataset documentation; feasibility report; methodology; final report; presentation (22 slides, speaker notes) + outline; pitch; viva (46 Q&A); README |
 | 8 | Reproducible metrics | ✅ | methodology §15 commands; `random_state` 42; `independent_check.py` reproduces every metric exactly from the saved predictions |
-| – | Full test suite after modifications | ✅ | **92 passed** (`python -m pytest`, 2026-12-05) |
+| – | Full test suite after modifications | ✅ | **95 passed** (`python -m pytest`, 2026-12-05, after the UI redesign) |
 | – | Independent check of capabilities and limitations | ✅ | `reports/v2/independent_check.json`: exact metric match; from-scratch LODO 0.837; trip-label permutation null macro-F1 mean 0.43 / max 0.63, real model above all 20 permutations; no speed feature in the bundle |
 | – | Version control | ⚠️ | committed on `claude/dazzling-thompson-2w1jzk`; **push blocked (HTTP 403, read-only GitHub access)**, see below |
 
@@ -49,6 +49,7 @@ The results were re-derived independently, and a label-permutation test was run 
 - **v2.5 Safeguards:** training feature range stored in the bundle; out-of-range flag per window and trip warning; linear-only input refused, also as a clean CLI message.
 - **v2.6 App and docs:** dashboard updated and screenshot-checked; notebooks rebuilt and executed; all reports, slides, outline, pitch, viva and README rewritten for v2.
 - **v2.7 Verification:** full test suite (92 passed); independent re-derivation and permutation test.
+- **v2.8 UI/UX redesign (app only, no model change):** new theme (`app/theme.py`) and pages Overview, Upload Trip, Trip Replay, Risk Timeline, Sensor Lab, Model Performance, Dataset Explorer, About. Every number carries a provenance tag (model output / held-out evaluation / experimental / in-sample / illustration / GPS display only / threshold rule / dataset facts). New: animated trip replay; UAH GPS route and speed (display only, never a model input); threshold event markers (descriptive, not predictions); ROC/PR curves from the saved held-out predictions. Model, features and metrics unchanged; GUI == CLI test still passes. 95 tests passed; desktop and phone screenshots of all 8 pages without page errors.
 
 ## Known issues and limitations
 

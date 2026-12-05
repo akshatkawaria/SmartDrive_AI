@@ -13,7 +13,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from src import config, data_loader, predict, validation
+from app import theme
+from src import config, data_loader, motion, predict, validation
 
 DEMO_TRIPS = {
     "Field session Driver-1 (Wawage 2022, unlabelled)": ("wawage_driver-1.csv", "field", None),
@@ -188,72 +189,168 @@ def current_trip() -> TripState | None:
 
 def set_trip(state: TripState) -> None:
     st.session_state["trip"] = state
+    if state.result is not None:                  # session history for the Overview page
+        sm = state.result.summary
+        hist = [h for h in st.session_state.get("history", []) if h["name"] != state.name]
+        hist.insert(0, dict(name=state.name, kind=state.kind, verdict=sm["overall_prediction"],
+                            p=sm["mean_prob_aggressive"], risk=sm["risk_index"], band=sm["risk_band"],
+                            windows=sm["n_windows"], duration=sm["analysed_duration_s"],
+                            out_of_range=sm.get("share_windows_outside_training_range")))
+        st.session_state["history"] = hist[:8]
+
+
+def history() -> list[dict]:
+    return st.session_state.get("history", [])
+
+
+# ------------------------------------------------------------------------------ derived trip views
+@st.cache_data(show_spinner=False)
+def _uah_route(trip_id: str) -> pd.DataFrame | None:
+    row = uah_trips().set_index("trip_id").loc[trip_id]
+    try:
+        gps = data_loader.load_uah_gps(row.path)
+        t0 = float(data_loader.load_uah_trip(row.path)[config.TIME_COL].iloc[0])
+    except (OSError, ValueError, data_loader.DataFormatError):
+        return None
+    gps = gps.assign(t=gps[config.TIME_COL] - t0)          # same clock as the processed signals (start = 0)
+    return gps if len(gps) > 2 else None
+
+
+def trip_route(trip: TripState) -> pd.DataFrame | None:
+    """GPS route for display (UAH trips only; uploads carry no position). Never a model input."""
+    if trip.kind == "uah" and trip.recording_id:
+        return _uah_route(trip.recording_id)
+    return None
+
+
+def detect_events(trip: TripState) -> pd.DataFrame:
+    """Signal events for markers: threshold rules on the model's own motion signals, using the thresholds
+    of the model's features (motion.FIRM_ACC, motion.TURN_RATE), plus windows outside the training range.
+    These are descriptive markers, NOT model predictions."""
+    sig, win = trip.result.signals, trip.result.windows
+    rows = []
+    t = sig.t.to_numpy()
+    for col, thr, kind, use_abs in [("a_h", motion.FIRM_ACC, "Strong horizontal force", False),
+                                    ("yaw_rate", motion.TURN_RATE, "Turn", True)]:
+        x = sig[col].to_numpy()
+        x = np.abs(x) if use_abs else x
+        above = np.nan_to_num(x) > thr
+        edges = np.flatnonzero(np.diff(np.r_[0, above.astype(int), 0]))
+        for a, b in zip(edges[::2], edges[1::2]):
+            if (t[b - 1] - t[a]) >= (0.3 if kind != "Turn" else 1.5):
+                k = a + int(np.argmax(x[a:b]))
+                rows.append(dict(t=float(t[k]), kind=kind, value=float(sig[col].iloc[k]), t0=float(t[a]), t1=float(t[b - 1])))
+    if "in_training_range" in win:
+        for w in win[~win.in_training_range.astype(bool)].itertuples():
+            rows.append(dict(t=float((w.t_start + w.t_end) / 2), kind="Outside training range",
+                             value=float(w.n_features_out_of_range), t0=float(w.t_start), t1=float(w.t_end)))
+    return pd.DataFrame(rows, columns=["t", "kind", "value", "t0", "t1"]).sort_values("t").reset_index(drop=True)
+
+
+def gravity_axis(trip: TripState) -> dict | None:
+    """Which phone axis carries gravity, and the mount tilt, from the raw accelerometer (single-file trips)."""
+    if trip.raw is None or not trip.result.preprocessing_report.get("accel_includes_gravity"):
+        return None
+    g = trip.raw[config.ACC_COLS].median().to_numpy(float)
+    n = np.linalg.norm(g)
+    if not np.isfinite(n) or n < 1:
+        return None
+    u = g / n
+    k = int(np.argmax(np.abs(u)))
+    return dict(axis="xyz"[k], sign="+" if u[k] > 0 else "−", share=float(abs(u[k])),
+                tilt_deg=float(np.degrees(np.arccos(min(1.0, abs(u[k]))))), vector=u)
+
+
+@st.cache_data(show_spinner=False)
+def curves(window_s: float, features: str) -> dict:
+    """ROC and PR curves of every algorithm from the saved leave-one-driver-out predictions."""
+    from sklearn.metrics import auc, average_precision_score, precision_recall_curve, roc_curve
+    p = config.V2_REPORTS_DIR / "test_predictions.parquet"
+    if not p.exists():
+        return {}
+    d = pd.read_parquet(p)
+    d = d[(d.window_s == window_s) & (d.features == features)]
+    out = {"roc": {}, "pr": {}, "prevalence": float(d.groupby("model").label.mean().iloc[0]) if len(d) else None}
+    for m, g in d.groupby("model"):
+        fpr, tpr, _ = roc_curve(g.label, g.proba)
+        pr, rc, _ = precision_recall_curve(g.label, g.proba)
+        out["roc"][m] = (fpr, tpr, auc(fpr, tpr))
+        out["pr"][m] = (rc, pr, average_precision_score(g.label, g.proba))
+    return out
+
+
+@st.cache_data(show_spinner=False)
+def permutation_importance() -> pd.DataFrame | None:
+    p = config.V2_REPORTS_DIR / "permutation_importance.csv"
+    return pd.read_csv(p) if p.exists() else None
+
+
+@st.cache_data(show_spinner=False)
+def field_inventory() -> pd.DataFrame | None:
+    p = config.REPORTS_DIR / "dataset_inventory.csv"
+    if not p.exists():
+        return None
+    inv = pd.read_csv(p)
+    inv = inv[inv.present.astype(bool) & (inv.sensor == "Accelerometer")].copy()
+    inv["label"] = inv.recording_id
+    return inv
+
+
+@st.cache_data(show_spinner=False)
+def preview_signals() -> pd.DataFrame | None:
+    """Processed motion signals of the first demo trip (CC BY 4.0) for the dataset preview."""
+    label = next(iter(DEMO_TRIPS))
+    try:
+        return _analyse_demo(DEMO_TRIPS[label][0], "rad/s", "auto")[2].signals
+    except Exception:          # noqa: BLE001  (preview only; the page shows an empty state)
+        return None
 
 
 # ------------------------------------------------------------------------------ UI pieces
-CSS = """
-<style>
-.block-container {padding-top: 2rem; max-width: 1300px;}
-.sd-hero {background: linear-gradient(120deg,#13233D 0%,#0F2A3F 60%,#123A35 100%); border:1px solid #22365A;
-          border-radius:14px; padding:26px 30px; margin-bottom:18px;}
-.sd-hero h1 {margin:0; font-size:2.1rem;} .sd-hero p {color:#B9C6DA; margin:.4rem 0 0 0; font-size:1.05rem;}
-.sd-card {background:#13233D; border:1px solid #22365A; border-radius:12px; padding:14px 18px; height:100%;}
-.sd-card .lbl {color:#8EA0BD; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em;}
-.sd-card .val {font-size:1.7rem; font-weight:700; margin-top:2px;}
-.sd-card .sub {color:#8EA0BD; font-size:.85rem;}
-.sd-pill {display:inline-block; padding:2px 10px; border-radius:99px; font-size:.8rem; font-weight:600;}
-.sd-step {background:#13233D; border:1px solid #22365A; border-radius:10px; padding:10px 12px; text-align:center;
-          font-size:.85rem;}
-.sd-step b {color:#3DDC97;}
-</style>
-"""
-
-
 def inject_css() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+    theme.inject_css()
 
 
-def card(label: str, value: str, sub: str = "", color: str | None = None) -> None:
-    style = f' style="color:{color}"' if color else ""
-    st.markdown(f'<div class="sd-card"><div class="lbl">{label}</div><div class="val"{style}>{value}</div>'
-                f'<div class="sub">{sub}</div></div>', unsafe_allow_html=True)
-
-
-def hero(title: str, subtitle: str) -> None:
-    st.markdown(f'<div class="sd-hero"><h1>{title}</h1><p>{subtitle}</p></div>', unsafe_allow_html=True)
-
-
-def disclaimer() -> None:
-    st.caption("⚠️ " + DISCLAIMER)
-
-
-def require_trip() -> TripState | None:
-    """Return the analysed trip, or show guidance and return None."""
+def require_trip(page: str) -> TripState | None:
+    """Return the analysed trip, or show an empty state and return None."""
     trip = current_trip()
     if trip is None or trip.result is None:
-        st.info("No trip analysed yet. Open **Upload Trip** and choose a demo trip or upload your own CSV.")
+        theme.empty_state("No trip analysed yet",
+                          f"{page} needs an analysed trip. Open <b>Upload Trip</b> and pick a demo trip, a UAH-DriveSet "
+                          "trip or your own recording.", icon="upload")
         return None
     return trip
 
 
+KIND = {"uah": ("Labelled UAH-DriveSet trip", theme.AGGRESSIVE), "field": ("Unlabelled field data", theme.NORMAL),
+        "upload": ("Your upload", theme.CYAN)}
+
+
 def trip_badge(trip: TripState, on_analysis_page: bool = False) -> None:
-    kind = {"uah": ("Labelled UAH-DriveSet trip", "#e76624"), "field": ("Unlabelled field data", "#338ced"),
-            "upload": ("Your upload", "#00a888")}[trip.kind]
-    st.markdown(f'<span class="sd-pill" style="background:{kind[1]}22;color:{kind[1]};border:1px solid {kind[1]}">'
-                f'{kind[0]}</span> &nbsp; <b>{trip.name}</b>', unsafe_allow_html=True)
+    label, color = KIND[trip.kind]
+    sm = trip.result.summary if trip.result is not None else {}
+    meta = (f"{sm['analysed_duration_s']:.0f} s analysed · {sm['n_windows']} windows · {sm['model']} {sm['window_s']:g} s"
+            if sm else "")
+    st.markdown(f'<div class="sd-trip"><span class="sd-tag" style="color:{color};background:{color}1f;border:1px solid {color}55">'
+                f'{theme.esc(label)}</span><span class="name">{theme.esc(trip.name)}</span><span class="meta">{meta}</span></div>',
+                unsafe_allow_html=True)
     if trip.kind == "uah":
-        st.warning("The deployed model was trained on all 28 UAH trips, including this one, so its predictions here "
-                   "are **in-sample**. The genuine result for this trip, from the model that never saw this driver, "
-                   "is shown " + ("below." if on_analysis_page else "on the Driving Behaviour Analysis page."), icon="⚠️")
+        theme.note("<b>In-sample.</b> The deployed model was trained on all 28 UAH trips, including this one. The genuine "
+                   "result for this trip, from the model that never saw this driver, is shown "
+                   + ("below." if on_analysis_page else "on the Trip Replay page."), theme.AGGRESSIVE, "⚠")
     elif trip.kind == "field":
-        st.info("No behaviour labels exist for this recording, so its predictions cannot be checked. It comes "
-                "from a different phone, mount, vehicle and country than the training data (domain shift).", icon="ℹ️")
-    notes = trip.result.summary.get("notes", []) if trip.result is not None else []
-    for n in notes:
+        theme.note("<b>No labels exist</b> for this recording, so its predictions cannot be checked. Different phone, mount, "
+                   "vehicle and country than the training data (domain shift).", theme.NORMAL, "ℹ")
+    for n in sm.get("notes", []):
         if "outside the range seen in training" in n:
-            st.warning(n, icon="🚧")
+            theme.note(n, theme.ALERT, "⚑")
         else:
             st.caption("ℹ️ " + n)
+
+
+
+def disclaimer() -> None:
+    theme.footer("⚠ " + DISCLAIMER.replace("*", ""))
 
 
 def preprocessing_details(trip: TripState) -> dict:

@@ -41,7 +41,9 @@ def test_all_pages_render_without_exceptions():
     at.sidebar.radio[0].set_value("Upload Trip").run()
     at.selectbox[0].set_value(next(o for o in at.selectbox[0].options if "Driver-1" in o)).run()
     next(b for b in at.button if b.label == "Analyse demo trip").click().run()
-    assert not at.exception and at.success, "demo trip should be analysed"
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["trip"].result is not None, "demo trip should be analysed"
+    assert at.session_state["history"][0]["name"].startswith("Field session Driver-1")
     for page in pages:
         at.sidebar.radio[0].set_value(page).run()
         assert not at.exception, f"{page}: {[e.value for e in at.exception]}"
@@ -51,10 +53,10 @@ def test_all_pages_render_without_exceptions():
 def test_trip_pages_without_trip_show_guidance():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(APP, default_timeout=300).run()
-    for page in ["Driving Behaviour Analysis", "Risk Timeline", "Sensor Analytics"]:
+    for page in ["Trip Replay", "Risk Timeline", "Sensor Lab"]:
         at.sidebar.radio[0].set_value(page).run()
         assert not at.exception
-        assert any("No trip analysed yet" in i.value for i in at.info)
+        assert any("No trip analysed yet" in m.value for m in at.markdown)
 
 
 # ------------------------------------------------------------------------------ upload validation
@@ -168,3 +170,41 @@ def test_uah_trip_analysis_in_app_reports_heldout_result(ui):
     assert state.error is None, state.error
     assert state.result.summary["pipeline_version"] == 2
     assert 0.0 <= state.result.windows.prob_aggressive.min() <= state.result.windows.prob_aggressive.max() <= 1.0
+
+
+@needs_model
+@needs_uah
+def test_uah_trip_renders_every_page_with_route_and_events():
+    """UAH trips carry GPS: the replay draws the route; every page renders without exceptions."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=300).run()
+    at.sidebar.radio[0].set_value("Upload Trip").run()
+    src = next(r for r in at.main.radio if "UAH-DriveSet trip" in r.options)
+    src.set_value("UAH-DriveSet trip").run()
+    next(b for b in at.button if b.label == "Analyse UAH trip").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    trip = at.session_state["trip"]
+    assert trip.kind == "uah" and trip.result is not None
+    for page in at.sidebar.radio[0].options:
+        at.sidebar.radio[0].set_value(page).run()
+        assert not at.exception, f"{page}: {[e.value for e in at.exception]}"
+
+
+@needs_model
+@needs_uah
+def test_route_and_events_are_derived_from_real_data(ui):
+    state = ui.analyse_uah(ui.uah_trips().trip_id.iloc[0])
+    route = ui.trip_route(state)
+    sig = state.result.signals
+    assert route is not None and len(route) > 100
+    assert route.t.min() > -5 and abs(route.t.max() - sig.t.max()) < 30      # same clock as the signals
+    ev = ui.detect_events(state)
+    assert set(ev.kind) <= {"Strong horizontal force", "Turn", "Outside training range"}
+    assert ev.t.between(sig.t.min(), sig.t.max()).all()
+
+
+@needs_model
+@needs_demo
+def test_uploads_without_gps_have_no_route(ui):
+    state = ui.analyse_demo(next(iter(ui.DEMO_TRIPS)))
+    assert ui.trip_route(state) is None

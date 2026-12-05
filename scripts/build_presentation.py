@@ -105,6 +105,18 @@ def _image(slide, path, x, y, w=None, h=None):
     _text(slide, x, y, Inches(4), Inches(0.5), f"[missing figure: {path.name}]", 12, RED)
 
 
+def _screenshot(slide, path, x, y, w, h):
+    """Top of a full-page app screenshot, cropped to a w x h frame."""
+    if not path.exists():
+        return _image(slide, path, x, y, w=w)
+    pic = slide.shapes.add_picture(str(path), x, y)
+    keep = (h / w) * (pic.width / pic.height)         # fraction of the image height that fits the frame
+    if keep < 1:
+        pic.crop_bottom = 1 - keep
+    pic.width, pic.height = w, h
+    return pic
+
+
 def new_slide(num, title, notes=""):
     s = prs.slides.add_slide(BLANK)
     _bg(s)
@@ -366,7 +378,7 @@ _image(s, V2F / "ferreira_cross_dataset.png", Inches(2.6), Inches(3.2), h=Inches
 
 # 18 Architecture + GUI ---------------------------------------------------------------------------
 s = new_slide(18, "System and dashboard",
-              "One library serves training, the CLI and the app. The Behaviour page separates validated outputs from "
+              "One library serves training, the CLI and the app. The Trip Replay page separates validated outputs from "
               "the experimental risk index, shows the genuine held-out result for UAH trips and warns when a trip "
               "is outside the training range.")
 steps = ["CSV / UAH", "Validate", "Clean", "10 Hz", "Motion", "60 s windows", "17 features", "SVM", "Verdict"]
@@ -374,19 +386,19 @@ for i, st_ in enumerate(steps):
     x = L + i * Inches(1.35)
     _box(s, x, Inches(1.5), Inches(1.2), Inches(0.8), fill=PANEL)
     _text(s, x, Inches(1.68), Inches(1.2), Inches(0.6), st_, 13, ACCENT if i >= 7 else TEXT, True, PP_ALIGN.CENTER)
-for i, (f, cap) in enumerate([("4_behaviour.png", "Driving Behaviour Analysis (validated outputs)"),
-                              ("5_risk.png", "Risk Timeline (experimental)")]):
+for i, (f, cap) in enumerate([("3_replay.png", "Trip Replay (validated model outputs)"),
+                              ("4_risk.png", "Risk Timeline (experimental)")]):
     x = L + i * Inches(6.15)
-    _image(s, APP / f, x, Inches(2.6), h=Inches(3.9))
+    _screenshot(s, APP / f, x, Inches(2.6), Inches(5.9), Inches(3.8))
     _text(s, x, Inches(6.5), Inches(5.9), Inches(0.3), cap, 12, MUTED)
 
 # 19 Demo -----------------------------------------------------------------------------------------
 s = new_slide(19, "Demonstration workflow",
               "Run: streamlit run app/dashboard.py. Use a UAH trip (needs the licensed local copy), then a Wawage "
               "demo trip to show the out-of-range warning.")
-flow = ["Home: what the numbers mean", "Upload Trip → UAH trip D1 NORMAL1 SECONDARY → validation report",
-        "Behaviour: verdict Normal, window probabilities, genuine held-out result for this trip, explain a window",
-        "Risk Timeline: experimental index, clearly separated", "Sensor Analytics: the five motion signals vs training data",
+flow = ["Overview: what the numbers mean", "Upload Trip → UAH trip D1 NORMAL1 SECONDARY → validation report",
+        "Trip Replay: route + signals + P(aggressive) in sync; genuine held-out result; explain a window",
+        "Risk Timeline: experimental index, clearly separated", "Sensor Lab: phone axes, the motion signals vs training data",
         "Wawage demo trip: short urban recording → out-of-range warning (verdict not reliable)",
         "Model Performance: algorithms vs GPS reference, validity checks, ablation",
         "CLI: python -m src.predict <trip.csv> gives identical numbers"]

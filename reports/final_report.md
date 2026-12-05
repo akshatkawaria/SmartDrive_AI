@@ -397,26 +397,29 @@ The bundle declares `pipeline_version = 2`, the feature set, the window, preproc
 
 ## 20. GUI Implementation
 
-Streamlit (`streamlit run app/dashboard.py`), dark theme, validated colour palette (Normal blue, Aggressive orange, reference green).
+Streamlit (`streamlit run app/dashboard.py`) with a custom dark "automotive analytics" theme (`app/theme.py`): navy/graphite panels, cyan for signals and UI, blue for Normal, amber for Aggressive, purple only for the experimental risk index, grey for references. Every number carries a provenance tag — *model output*, *held-out evaluation*, *experimental*, *in-sample*, *illustration*, *GPS · display only*, *threshold rule* or *dataset facts* — so illustrative graphics are never mistaken for predictions. Charts are Plotly; nothing on any page is hard-coded except the dataset facts read from the dataset documentation.
 
 | Page | Content |
 |---|---|
-| Home | v2 headline numbers (unseen-driver macro-F1, speed-matched score, GPS-only reference), pipeline steps, plain-language meaning |
-| Dataset Explorer | UAH (facts, held-out trip scores), Ferreira, Wawage, Nazirkar audit |
-| Upload Trip | demo trip, UAH trip (local licensed copy), single CSV or Sensor Record pair; validation and preprocessing report; linear-only input refused with explanation |
-| Driving Behaviour Analysis | **validated outputs** (trip verdict, mean probability, windows with out-of-range share, aggressive time), window probabilities, confidence; the genuine held-out result for UAH trips; per-window explanation; CSV download with per-window range flags |
-| Risk Timeline | **experimental** index with formula, gauge and time-based timeline, clearly separated from validated outputs |
-| Sensor Analytics | the five motion signals, before/after filtering, spectra, feature comparison with the UAH training distribution |
-| Model Performance | protocol, six algorithms vs GPS reference, metrics, confusion matrix, window-length effect, validity checks, ablation |
-| About | datasets and licences, limitations (including the failed transfer and phone handling), model card, reproduction |
+| Overview | hero illustration (labelled), held-out headline numbers (unseen-driver macro-F1, trips correct, aggressive recall, speed-matched score, GPS-only reference), current trip with its behaviour strip, recent trips of the session, pipeline steps |
+| Upload Trip | demo trip, UAH trip (local licensed copy), single CSV (drag and drop) or Sensor Record pair; requirements card; staged progress; validation checks; linear-only input refused with explanation |
+| Trip Replay | **validated outputs** (trip verdict, mean probability, windows, aggressive time); the genuine held-out result for UAH trips; animated replay (play / slider) of route, speed, horizontal acceleration and P(aggressive); optional street map; threshold events; window probabilities; per-window explanation; CSV download with per-window range flags |
+| Risk Timeline | **experimental** index with formula and gauge; colour-coded segments, threshold events and probability on one time axis; aggressive episodes; running index |
+| Sensor Lab | phone axis illustration, detected gravity axis and tilt, raw accelerometer and gyroscope, the motion signals, filtering and spectrum, comparison with the UAH training distribution |
+| Model Performance | protocol, six algorithms vs GPS reference, metrics, confusion matrix per algorithm, ROC and precision–recall curves (pooled held-out predictions), validity checks, per-driver scores, ablation, window-length effect, permutation importance, SHAP |
+| Dataset Explorer | the four datasets, UAH class distribution (Drowsy shown as excluded), trips per driver, sensor preview, data-quality checklist |
+| About | datasets and licences, limitations, model card, reproduction |
 
+* GPS (UAH trips only) is used to draw the route and the speed trace. It is never a model input, and the page says so.
+* Event markers come from fixed thresholds (horizontal force > 2 m/s², sustained yaw rate > 0.15 rad/s, out-of-range windows). They are descriptive and labelled *threshold rule*, not model predictions.
 * UAH trips carry an "in-sample" warning that points to the held-out result.
 * Field trips carry a "no labels / domain shift" notice.
 * Short trips and out-of-range trips carry notes or warnings.
+* `scripts/screenshot_app.js` captures every page at desktop and phone width and fails on any page error.
 
-![Home](figures/app/1_home.png)
-![Behaviour](figures/app/4_behaviour.png)
-![Performance](figures/app/7_performance.png)
+![Overview](figures/app/1_overview.png)
+![Trip Replay](figures/app/3_replay.png)
+![Model Performance](figures/app/6_performance.png)
 
 ## 21. Testing
 
