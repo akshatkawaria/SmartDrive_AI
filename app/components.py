@@ -250,7 +250,10 @@ def trip_badge(trip: TripState, on_analysis_page: bool = False) -> None:
                 "from a different phone, mount, vehicle and country than the training data (domain shift).", icon="ℹ️")
     notes = trip.result.summary.get("notes", []) if trip.result is not None else []
     for n in notes:
-        st.caption("ℹ️ " + n)
+        if "outside the range seen in training" in n:
+            st.warning(n, icon="🚧")
+        else:
+            st.caption("ℹ️ " + n)
 
 
 def preprocessing_details(trip: TripState) -> dict:

@@ -116,7 +116,7 @@ def page_dataset() -> None:
             "(roll, pitch, yaw: radians, although the reader tool says degrees). No gyroscope rates: rotation "
             "rates are reconstructed from the attitude.\n"
             "* **Checks**: the phone x-axis is vertical (gravity), z is longitudinal (correlates with GPS speed "
-            "changes after the GPS's 1.5–2.5 s latency), yaw rate correlates with the GPS course rate (|r| 0.5–0.8).")
+            "changes, positive in every trip, GPS lagging about 1 s), and the yaw rate follows the GPS course rate (median r −0.79).")
         tl = ui.trip_level_table()
         if tl is not None:
             st.markdown("##### Trips and their held-out trip-level scores")
@@ -271,7 +271,10 @@ def page_behaviour() -> None:
     with c[1]:
         ui.card("Mean P(aggressive)", f"{sm['mean_prob_aggressive']:.2f}", f"{sm['model']} · {sm['window_s']:g} s windows")
     with c[2]:
-        ui.card("Windows", f"{sm['n_windows']}", " · ".join(f"{k} {v}" for k, v in sm["window_counts"].items()))
+        sub = " · ".join(f"{k} {v}" for k, v in sm["window_counts"].items())
+        if sm.get("share_windows_outside_training_range") is not None:
+            sub += f" · {100 * sm['share_windows_outside_training_range']:.0f} % outside training range"
+        ui.card("Windows", f"{sm['n_windows']}", sub)
     with c[3]:
         ui.card("Aggressive time", f"{100 * sm['aggressive_time_share']:.0f} %",
                 f"of {sm['analysed_duration_s']:.0f} s analysed")
@@ -318,7 +321,9 @@ def page_behaviour() -> None:
         st.caption("Occlusion contributions: change in P(aggressive) when the feature is replaced by this trip's "
                    "median. They describe what the model relies on, not physical causes.")
     with st.expander("All windows"):
-        show = win[["t_start", "t_end", "predicted_class", "prob_aggressive", "confidence"]].round(3)
+        cols = ["t_start", "t_end", "predicted_class", "prob_aggressive", "confidence"]
+        cols += [c for c in ("in_training_range", "n_features_out_of_range") if c in win]
+        show = win[cols].round(3)
         st.dataframe(show, hide_index=True, width="stretch")
         st.download_button("Download window predictions (CSV)", show.to_csv(index=False).encode(),
                            "smartdrive_windows.csv", "text/csv")
@@ -476,8 +481,11 @@ def page_about() -> None:
         f"https://doi.org/{config.LABELLED_DATASET['doi']}. **Pipeline v1, audited and retired** (CC BY 4.0).")
     st.markdown("#### Limitations")
     st.markdown(
-        "* 6 drivers, one phone model and app, two routes in Spain: generalisation to other countries, phones and "
-        "vehicles is untested beyond the small Ferreira check.\n"
+        "* 6 drivers, one phone model and app, two routes in Spain (motorway and secondary road). The model did "
+        "**not** transfer to Ferreira's urban manoeuvres (macro-F1 0.45; most windows outside the training range), "
+        "so it is only validated for similar highway/secondary-road driving.\n"
+        "* Predictions on windows whose features lie outside the training range are flagged; phone handling "
+        "(picking up or moving the phone) produces such windows and must not be read as aggressive driving.\n"
         "* Labels are *instructed* trip-level behaviour; individual windows of an aggressive trip can be calm.\n"
         "* UAH has no gyroscope rates; rotation features come from attitude angles, while uploads use a gyroscope.\n"
         "* Two classes only. *Drowsy* trips exist in UAH but are a different construct and were never merged into "
@@ -487,7 +495,7 @@ def page_about() -> None:
     if card:
         st.json({k: card[k] for k in card if k != "feature_names"}, expanded=False)
     st.markdown("#### Reproduce")
-    st.code("pip install -r requirements.txt\npython scripts/download_dataset.py --dataset uah   # accept the UAH licence\n"
+    st.code("pip install -r requirements.txt\npython scripts/download_dataset.py --dataset uah --accept-uah-licence   # non-commercial; not redistributed\n"
             "python -m src.experiment && python -m src.analysis_v2 && python -m src.figures_v2\n"
             "python -m pytest\nstreamlit run app/dashboard.py", language="bash")
     ui.disclaimer()

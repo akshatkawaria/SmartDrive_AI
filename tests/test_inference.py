@@ -192,6 +192,14 @@ def test_linear_only_accelerometer_is_refused_with_explanation(bundle):
         predict.predict_trip(synthetic_trip(gravity=False), bundle)
 
 
+@needs_model
+def test_cli_refuses_invalid_trip_with_message_not_traceback(tmp_path):
+    p = to_upload_csv(synthetic_trip(gravity=False), tmp_path / "linear.csv")
+    with pytest.raises(SystemExit) as e:
+        predict.main([str(p)])
+    assert str(e.value).startswith("Trip refused:") and "gravity" in str(e.value)
+
+
 def test_legacy_bundle_still_loads():
     if not config.LEGACY_MODEL_BUNDLE_PATH.exists():
         pytest.skip("legacy bundle absent")

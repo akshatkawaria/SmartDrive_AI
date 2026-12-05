@@ -1,31 +1,54 @@
 # SmartDrive AI
 
-**Smartphone-based driving behaviour classification and experimental risk analysis from accelerometer and gyroscope data.**
+**Smartphone-based driving behaviour classification, validated on unseen drivers, with an experimental risk index.**
 AIML Engineering Laboratory project · Domain: Automobiles
 
-SmartDrive AI takes a phone's accelerometer and gyroscope recording of a trip. It validates and cleans the data, synchronises the two sensors, filters them, cuts 10-second windows, and classifies each window as **Normal** or **Aggressive**. The trip is summarised with an **experimental, time-based risk index**. Everything is available in an 8-page Streamlit dashboard and a command-line tool, and both use the same code.
+SmartDrive AI takes a phone's accelerometer and gyroscope recording of a trip, validates and cleans it, and computes **orientation-invariant motion signals**. These are horizontal and vertical acceleration, horizontal jerk, yaw rate and total rotation. It classifies 60-second windows as **Normal** or **Aggressive** and gives a trip verdict: Aggressive if the mean window probability is ≥ 0.5. The **experimental**, time-based risk index is shown separately from that validated verdict. An 8-page Streamlit dashboard and a command-line tool run the same code as training.
 
 ![Dashboard](reports/figures/app/4_behaviour.png)
 
-## Key results (genuine, held-out)
+## Key results (pipeline v2, held-out drivers)
 
-| | macro-F1 | ROC-AUC |
-|---|---|---|
-| Selected model: Logistic Regression, 10 s windows, 36 orientation-invariant features, **leave-one-trip-out** | **0.791** | 0.856 |
-| GPS-speed-only baseline (one feature) | 0.843 | 0.901 |
-| Selected model on **moving** windows only | 0.485 | 0.477 |
-| Same model with a (wrong) random window split | 0.879 | 0.957 |
+Trained and evaluated on UAH-DriveSet with **nested leave-one-driver-out** cross-validation. Every number below comes from a driver the model never saw during training or tuning (`reports/v2/analysis_results.json`).
 
-**Read this before using the results.** The labelled dataset (one driver, two trips) labels stationary or slow stretches as Normal and moving stretches as Aggressive. The models learned *moving vs stopped*: a speed-only rule does better, and when the car is moving they are at chance level. The system is a complete, leakage-free pipeline, but its classifier is **not** a validated detector of aggressive driving style, and the risk index is **not** an accident probability. See `reports/final_report.md`, chapters 17–18 and 22.
+| | macro-F1 | ROC-AUC | Aggressive recall |
+|---|---|---|---|
+| **Selected model: RBF-SVM, 60 s windows, 17 motion features** | **0.832** | 0.863 | 0.734 (precision 0.837) |
+| Trip verdict (28 trips) | 0.922 (26/28 correct) | 1.000 | 9/11 |
+| GPS speed only (reference, never a model input) | 0.681 | 0.698 | 0.619 |
+| Learned rule: horizontal-acceleration p95 > threshold | 0.743 | 0.837 | 0.857 |
+| Majority class | 0.384 | – | 0 |
+| Speed-matched subsets (speed AUC 0.50; mean of 20) | 0.840 ± 0.009 | 0.889 | 0.787 |
+| Moving windows only (> 20 km/h) | 0.832 | 0.862 | 0.728 |
+
+**Limits, read before use:**
+* Only 6 drivers. Per-driver macro-F1 ranges from 0.70 to 0.90; driver D1's mild "aggressive" driving is mostly missed (recall 0.41).
+* Labels are trip-level, so calm stretches of aggressive trips count as aggressive.
+* The model was validated on motorway and secondary roads only. It does **not** transfer to urban manoeuvres: on the Ferreira (2017) data it scores macro-F1 0.445, with 83 % of windows out of range. The app therefore flags out-of-range trips.
+* It does not detect drowsiness.
+* The risk index is **not** an accident probability.
+
+Details: `reports/final_report.md`, `reports/methodology.md`.
+
+### Why there is a v2
+
+The first version (v1) was trained on Nazirkar (2021) and scored macro-F1 0.79 on held-out trips, but an audit showed that its labels encode *moving vs stationary*:
+* 72 % of Normal time the car is standing still.
+* A GPS-speed-only model scored 0.84, beating v1.
+* On moving windows, v1 was at chance.
+
+v1 is archived with its audit (`reports/legacy_nazirkar/`, `notebooks/legacy_nazirkar/`, `models/legacy_nazirkar_model.joblib`). Methodology §0 and §14 list every change and its justification.
 
 ## Datasets
 
 | Role | Dataset | Licence |
 |---|---|---|
-| Training and evaluation (labelled) | Nazirkar, S. (2021). *Phone sensor data while driving a car and normal or aggressive driving behaviour classification*, v1. Mendeley Data. doi:10.17632/5stn873wft.1 | CC BY 4.0 |
-| Unlabelled field data / demos | Wawage, P. (2022). *Driver Behavior Detection Using Smartphone – Dataset*, v2. Mendeley Data. doi:10.17632/9vr83n7z5j.2; Wawage & Deshpande, *Data in Brief* 41, 107992 | CC BY 4.0 |
+| Training + leave-one-driver-out test | Romera, E., Bergasa, L. M., Arroyo, R. (2016). *Need data for driver behaviour analysis? Presenting the public UAH-DriveSet.* IEEE ITSC, 387–392. 6 drivers, 40 trips; Normal 17 / Aggressive 11 used, **Drowsy 12 excluded (never relabelled)** | Non-commercial research/teaching; **no redistribution**: not in this repository |
+| Separate event study + cross-dataset test | Ferreira Júnior, J. et al. (2017). *Driver behavior profiling: An investigation with different smartphone sensors and machine learning.* PLoS ONE 12(4): e0174959. 69 labelled manoeuvres | No licence file: analysed locally, not redistributed |
+| Unlabelled demo trips | Wawage, P. & Deshpande, Y. (2022). *Driver Behavior Detection Using Smartphone – Dataset*, v2. Mendeley Data. doi:10.17632/9vr83n7z5j.2 | CC BY 4.0 (derived demos in `data/demo/`) |
+| v1 only (audited, retired) | Nazirkar, S. (2021). Mendeley Data. doi:10.17632/5stn873wft.1 | CC BY 4.0 |
 
-The Wawage dataset (the one proposed in the brief) contains **no behaviour labels**, and its values freeze after the first 1–3 minutes of each recording. See `reports/dataset_feasibility_report.md` and `reports/dataset_documentation.md`. Raw data is not committed. Small derived demo trips with attribution are in `data/demo/`.
+The datasets are **never pooled**, because their labels mean different things. See `reports/dataset_documentation.md`.
 
 ## Quick start
 
@@ -35,13 +58,13 @@ Python 3.11+ (tested on 3.13).
 pip install -r requirements.txt
 ```
 
-Run the dashboard (the trained model and demo trips are included):
+Run the dashboard. The trained model and the Wawage demo trips are included; the UAH trip analysis needs your own licensed copy.
 
 ```bash
 streamlit run app/dashboard.py
 ```
 
-Analyse a trip from the command line:
+Analyse a trip from the command line. Input needs the raw accelerometer including gravity; linear-only data is refused with an explanation.
 
 ```bash
 python -m src.predict data/demo/wawage_driver-1.csv --out windows.csv
@@ -55,31 +78,41 @@ python -m pytest
 
 ### Reproduce everything from the raw data
 
-Download both datasets (SHA-256 verified; needs `curl`, plus `unar` or `7z` for the RAR archives):
+Download the data. UAH requires accepting its licence: non-commercial use, citation, no redistribution.
 
 ```bash
-python scripts/download_dataset.py
+python scripts/download_dataset.py --dataset uah --accept-uah-licence
 ```
 
 ```bash
-python scripts/build_inventory.py
-```
-
-Train (40 configurations, nested group-aware CV, model selection) and evaluate (figures, baselines, explainability):
-
-```bash
-python -m src.train
+python scripts/download_dataset.py --dataset ferreira
 ```
 
 ```bash
-python -m src.evaluate
+python scripts/download_dataset.py --dataset field
 ```
 
-Regenerate the demo trips, executed notebooks and slides:
+Run the 24-configuration nested leave-one-driver-out grid. Then run the baselines, validity checks, ablation, explainability, Ferreira study and final model, and draw the figures:
 
 ```bash
-python scripts/make_demo_trips.py
+python -m src.experiment
 ```
+
+```bash
+python -m src.analysis_v2
+```
+
+```bash
+python -m src.figures_v2
+```
+
+Re-derive the headline result independently: recomputed metrics, a from-scratch run, a 20-permutation label test and the no-speed-feature check.
+
+```bash
+python scripts/independent_check.py
+```
+
+Build the executed notebooks, the slides and the slide outline:
 
 ```bash
 python scripts/build_notebooks.py
@@ -89,53 +122,73 @@ python scripts/build_notebooks.py
 python scripts/build_presentation.py
 ```
 
+```bash
+python scripts/export_slides_outline.py
+```
+
+To screenshot every app page and check it for errors, start the app with `--server.port 8599` and run:
+
+```bash
+node scripts/screenshot_app.js
+```
+
+The v1 audit (`python scripts/audit_nazirkar.py`) needs the Nazirkar CSVs in `data/raw/nazirkar_2021/`.
+
 ## Upload format
 
 A single CSV with `time_s, acc_x, acc_y, acc_z, gyro_x, gyro_y, gyro_z`:
-* time in seconds; acceleration in m/s² (raw with gravity, or linear: detected automatically); angular velocity in rad/s or deg/s (selectable);
-* at least 10 s of data at roughly ≥ 10 Hz;
-* common aliases (`t`, `ax`, `gx`, …) and the Nazirkar trip format are accepted.
+* time in seconds;
+* the **raw** accelerometer in m/s², including gravity;
+* angular velocity in rad/s or deg/s (selectable);
+* at least one full 60 s window of gap-free data at about 10 Hz or faster. Several minutes are better: trip verdicts were validated on 10–25 min trips.
 
-Alternatively, a pair `Accelerometer.csv` + `Gyroscope.csv` in the Wawage "Sensor Record" format (`Timestamp, Milliseconds, X, Y, Z`).
+Common aliases (`t`, `ax`, `gx`, …) are accepted. Alternatively, upload an `Accelerometer.csv` + `Gyroscope.csv` pair in the "Sensor Record" format (`Timestamp, Milliseconds, X, Y, Z`). The phone should be fixed in a mount.
 
 ## Pipeline
 
 ```
-CSV ─► validate ─► clean (duplicates, stale values) ─► 10 Hz grid + time sync ─► gravity removal
-    ─► 2 Hz Butterworth (zero-phase) ─► |a|, |ω|, jerk ─► 10 s windows (50 %) ─► 36 features
-    ─► StandardScaler + Logistic Regression ─► window probabilities ─► time-coverage risk index
+CSV ─► validate ─► clean (repeats, duplicates, stale values) ─► 10 Hz grid + sync
+    ─► gravity: 0.05 Hz low-pass (calibrated against UAH attitude) ─► 2 Hz noise low-pass
+    ─► a_h, a_v, jerk_h, yaw_rate, |ω| (orientation-invariant) ─► 60 s windows (50 %) ─► 17 features
+    ─► StandardScaler + RBF-SVM (calibrated) ─► window P(aggressive) ─► trip verdict (mean ≥ 0.5)
+                                                                     └► experimental risk index
 ```
 
-The risk index is R = 100 × (time predicted aggressive) / (time analysed). Each 0.1 s sample takes the mean probability of the windows covering it, so overlapping windows are never double-counted. Bands: Low ≤ 25, Moderate ≤ 50, High ≤ 75, Very High ≤ 100. The bands are presentation choices, not validated safety thresholds.
+Each window also reports how many features lie outside the training range. If more than 25 % of a trip's windows are out of range, the summary warns that the prediction is not validated for that kind of driving. The risk index is R = 100 × (time predicted aggressive) / (time analysed), with each 0.1 s sample taking the mean probability of its covering windows. Its bands (25/50/75) are presentation choices, not validated thresholds.
 
 ## Repository layout
 
 ```
-src/        shared library: config, data_loader, validation, preprocessing, signal_processing,
-            windowing, feature_extraction, train, evaluate, risk, predict (CLI)
+src/        config, data_loader (incl. UAH → upload-format conversion), validation, preprocessing,
+            signal_processing, motion (v2 signals + features), windowing, uah_pipeline, experiment
+            (nested LODO grid), analysis_v2 (checks, ablation, explainability, Ferreira, final model),
+            figures_v2, risk, predict (CLI); train/evaluate/feature_extraction are the v1 pipeline
 app/        Streamlit dashboard: dashboard.py, components.py, visualizations.py
-models/     smartdrive_model.joblib (pipeline + feature order + configuration), model_card.json
-notebooks/  01_data_understanding … 07_model_evaluation (executed; built by scripts/build_notebooks.py)
-data/       raw/ (not committed), processed/, features/ (generated), demo/ (committed, attributed)
+models/     smartdrive_model.joblib + model_card.json (v2); legacy_nazirkar_model.* (v1, archived)
+notebooks/  01_data_understanding … 07_model_evaluation (v2, executed); legacy_nazirkar/ (v1)
+data/       raw/ (not committed), demo/ (Wawage demos, attributed)
 reports/    final_report.md, methodology.md, dataset_documentation.md, dataset_feasibility_report.md,
-            model_results.csv, analysis_results.json, figures/, presentation/ (slides, pitch, viva Q&A)
-scripts/    download_dataset, build_inventory, make_demo_trips, build_notebooks, build_presentation
-tests/      76 pytest tests (data, preprocessing, features, model, risk, GUI, CLI == GUI)
+            v2/ (results, figures), legacy_nazirkar/ (v1 audit), figures/app/ (screenshots),
+            presentation/ (slides, outline, pitch, viva Q&A)
+scripts/    download_dataset, build_notebooks, build_presentation, export_slides_outline, independent_check,
+            make_demo_trips, audit_nazirkar, screenshot_app.js, build_inventory, build_notebooks_legacy
+tests/      92 pytest tests (data, preprocessing, motion signals, UAH conversion, model bundle,
+            out-of-range flag, GUI, CLI == GUI, training == upload path)
 ```
 
 ## Documentation
 
-* `reports/final_report.md`: the academic report (25 chapters)
-* `reports/methodology.md`: every pipeline step, with parameters
-* `reports/dataset_documentation.md`: both datasets, verified facts, licensing
-* `reports/presentation/`: `SmartDrive_AI.pptx` (21 slides), `slides_outline.md`, `pitch_and_explanation.md`, `viva_questions.md` (42 Q&A)
-* `PROJECT_STATUS.md`: phases, status and known issues
+* `reports/final_report.md`: the academic report
+* `reports/methodology.md`: every pipeline step, with parameters and the v1 → v2 change log
+* `reports/dataset_documentation.md`: all datasets, verified facts, licensing
+* `reports/presentation/`: `SmartDrive_AI.pptx` (22 slides with speaker notes), `slides_outline.md`, `pitch_and_explanation.md`, `viva_questions.md` (46 Q&A)
+* `PROJECT_STATUS.md`: status, phase log and known issues
 
 ## Team
 
-* Student 1: data science and ML (data verification, cleaning, EDA, signal processing, features, models, evaluation)
-* Student 2: application and integration (architecture, Streamlit GUI, validation, visualisations, risk timeline, testing)
+* Student 1: data science and ML
+* Student 2: application and integration
 
 ## Licence
 
-Code: MIT (see `LICENSE`). Data: CC BY 4.0, from the original authors cited above.
+Code: MIT (see `LICENSE`). Data belongs to the original authors cited above. UAH-DriveSet and Ferreira data are not redistributed; the Wawage and Nazirkar derivatives are CC BY 4.0.

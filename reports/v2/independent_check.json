@@ -1,0 +1,29 @@
+{
+  "recomputed_from_saved_predictions": {
+    "macro_f1": 0.8316,
+    "balanced_accuracy": 0.8239,
+    "roc_auc": 0.8633,
+    "recall_aggressive": 0.7341,
+    "tn": 381,
+    "fp": 36,
+    "fn": 67,
+    "tp": 185
+  },
+  "matches_reported": true,
+  "trips_correct": "26/28",
+  "from_scratch_lodo_fixed_hyperparameters": {
+    "macro_f1": 0.8365,
+    "roc_auc": 0.871,
+    "note": "hyperparameters from the final model (tuned on all drivers): consistency check, slightly optimistic"
+  },
+  "trip_label_permutation_null": {
+    "n_permutations": 20,
+    "macro_f1_mean": 0.4269,
+    "macro_f1_max": 0.633,
+    "roc_auc_mean": 0.3905,
+    "roc_auc_max": 0.7066,
+    "real_exceeds_all": true,
+    "p_value_bound": 0.0476
+  },
+  "bundle_speed_or_gps_features": []
+}

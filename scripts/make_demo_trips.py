@@ -5,8 +5,8 @@ Outputs in data/demo/:
   De-duplicated and time-synchronised by ``preprocessing.synchronize_streams`` at 25 Hz.
   The accelerometer still includes gravity, as recorded; the app removes it. Unlabelled.
 * nazirkar_trip_1845.csv / nazirkar_trip_1714.csv: the labelled trips (Nazirkar 2021,
-  CC BY 4.0) in SmartDrive format, without GPS columns. NOTE: these trips were used to
-  train the deployed model, so predictions on them are not an independent test.
+  CC BY 4.0) in SmartDrive format, without GPS columns. They trained the retired v1 model and
+  document its audit. They contain linear acceleration only, so the v2 model refuses them.
 
 Usage: python scripts/make_demo_trips.py
 """
@@ -65,9 +65,10 @@ def main() -> None:
         "**No behaviour labels exist for these trips.**\n"
         "* `nazirkar_trip_*.csv`: derived from Nazirkar, S. (2021), *Phone sensor data while driving a car and normal "
         "or aggressive driving behaviour classification* v1, Mendeley Data, doi:10.17632/5stn873wft.1, CC BY 4.0. "
-        "Changes: GPS columns removed, time converted to seconds. **These trips trained the deployed model.**\n"
+        "Changes: GPS columns removed, time converted to seconds. **These trips trained the retired v1 model** "
+        "(see `reports/legacy_nazirkar/`). They hold linear acceleration only, so the v2 model refuses them.\n"
         "* `nazirkar_segments.csv`: the labelled segments of those trips (start/end time in seconds, label, "
-        "mean GPS speed), derived from the same dataset's merged label file.\n")
+        "mean GPS speed), derived from the same dataset's merged label file; shown in the app's v1 audit.\n")
 
 
 if __name__ == "__main__":

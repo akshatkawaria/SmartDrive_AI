@@ -239,13 +239,16 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--model", default=str(config.MODEL_BUNDLE_PATH))
     ap.add_argument("--out", help="write window predictions to this CSV")
     a = ap.parse_args(argv)
-    bundle = load_bundle(a.model)
-    if a.sensor_record:
-        res = predict_sensor_record(*a.sensor_record, bundle=bundle, gyro_unit=a.gyro_unit, accel=a.accel)
-    elif a.trip:
-        res = predict_trip(data_loader.read_trip_csv(a.trip), bundle, a.gyro_unit, a.accel)
-    else:
+    if not (a.sensor_record or a.trip):
         ap.error("give a trip CSV or --sensor-record ACC GYRO")
+    bundle = load_bundle(a.model)
+    try:
+        if a.sensor_record:
+            res = predict_sensor_record(*a.sensor_record, bundle=bundle, gyro_unit=a.gyro_unit, accel=a.accel)
+        else:
+            res = predict_trip(data_loader.read_trip_csv(a.trip), bundle, a.gyro_unit, a.accel)
+    except validation.TripValidationError as e:
+        raise SystemExit(f"Trip refused: {e}") from None
     print(json.dumps(res.summary, indent=2))
     if a.out:
         res.windows.to_csv(a.out, index=False)

@@ -158,6 +158,8 @@ The rule **"speed > 1 m/s ⇒ aggressive" alone reaches 87.2 % row accuracy** (m
 
 ## 11. Candidate C: UAH-DriveSet (not verified, server unreachable)
 
+> **Superseded by §14:** the download succeeded in Phase 2 and every point below was then checked against the files.
+
 Romera, E., Bergasa, L. M., & Arroyo, R. (2016). *Need data for driver behaviour analysis? Presenting the public UAH-DriveSet.* IEEE ITSC 2016, 387–392.
 
 I added its host (www.robesafe.uah.es) to this environment's allow-list, but the server reset every HTTPS connection, so **nothing below was verified from files**. As reported in the publication: 6 drivers with their own vehicles; **trip-level** instructed behaviours Normal, Drowsy and Aggressive on a motorway and a secondary road; ~500 min; recorded with the DriveSafe iPhone app (accelerometer at 10 Hz, plus GPS, lane and vehicle detection, and video). To our knowledge it provides accelerometer and orientation angles **but no raw gyroscope angular-velocity stream**; this must be checked before use. Drowsy is a distinct state and **must not be relabelled as Risky**.
@@ -175,7 +177,7 @@ I added its host (www.robesafe.uah.es) to this environment's allow-list, but the
 | Data quality | poor: 63–97 % duplicate rows; only the first 1–3 min of each recording is genuine (§6a) | good | unknown |
 | Main threat to validity | no ground truth | **label confounded with moving/stopped**; single driver | not obtainable here; no gyro |
 
-## 13. Recommendation and decision
+## 13. Recommendation and decision (Phase 0b, superseded by §15)
 
 **Supervised scope: binary Normal (0) vs Aggressive (1) window classification, trained and evaluated on Nazirkar (B).** It is the only verified, obtainable dataset that has genuine behaviour labels *and* both sensors the project is about. Wawage (A) is kept as **real unlabelled field data**: cleaning showcase, EDA, GUI demo trips and a domain-shift analysis. UAH-DriveSet (C) is documented as the stronger multi-driver benchmark for future work if the team obtains it manually.
 
@@ -188,3 +190,34 @@ To keep this defensible:
 5. **Unit harmonisation.** Gyroscope in rad/s for both datasets. For raw accelerometer input (Wawage, user uploads), gravity is removed with a low-pass gravity estimate before features are computed, which matches the linear acceleration the model was trained on.
 6. **Common rate.** Everything is resampled to the **10 Hz** grid of the labelled dataset, with anti-alias filtering before downsampling.
 7. **Stated limitations.** One driver, one phone, two trips; undocumented labelling procedure; label/motion confound. Reported metrics describe this dataset only, not general driver behaviour.
+
+
+---
+
+# Phase 2: the v1 failure and the move to UAH-DriveSet (2026-12-05)
+
+## 14. Why the Phase 0b decision failed, and what was verified next
+
+**Audit of v1** (`scripts/audit_nazirkar.py` → `reports/legacy_nazirkar/nazirkar_audit.json`, notebook 01). The confound predicted in §10 is worse than a nuisance: Nazirkar labels **strictly alternate** within each trip, and Normal time is **71.9 % stationary**. At 10 s only 19 moving Normal windows exist (15 from one segment). Window speed AUC is 0.94, and the inertial features correlate with speed (ρ 0.68–0.76). The trained v1 model lost to a GPS-speed-only baseline (0.791 vs 0.843) and was at chance on moving windows. The labels encode motion state, so no change of model can fix this.
+
+**UAH-DriveSet, verified from the files** (licence accepted by the project owner: non-commercial use, no redistribution, cite Romera et al. 2016):
+
+| Item | Verified value |
+|---|---|
+| Trips / drivers | 40 / 6 (each driver with own car) |
+| Behaviours | NORMAL 17 (two secondary-road repetitions per driver, D6 one), AGGRESSIVE 11 (D6 has no aggressive secondary trip), DROWSY 12 |
+| Driving time | 221.9 / 134.1 / 168.0 min |
+| Inertial data | 10 Hz user acceleration (g, gravity removed, device frame) + roll/pitch/yaw in **radians** (the reader tool says degrees) |
+| Gyroscope | **not provided**; rates reconstructed from attitude (ω·ĝ = yaw rate exactly) |
+| Axes | gravity on x (40/40 trips); z longitudinal (r with GPS acceleration > 0 in every trip, median 0.33); yaw rate vs GPS course rate median r −0.79 |
+| Labels | trip-level driver instructions; `SEMANTIC` files are the app's own scores and are **not** used as labels |
+| Speed confound | aggressive trips ~5–11 km/h faster on the same road; held-out speed-only macro-F1 0.68 (vs 0.84 in v1) |
+
+**Ferreira et al. (2017)**, verified: 4 trips, 2 drivers (per README), Earth-frame raw accelerometer and gyroscope at ~51 Hz, 69 timed events (55 aggressive, 14 non-aggressive). No licence file, so it is analysed only and not redistributed.
+
+## 15. Decision (Phase 2)
+
+* **Train and evaluate on UAH-DriveSet**, Normal vs Aggressive, with **nested leave-one-driver-out** evaluation. Drowsy is excluded and never relabelled.
+* **Ferreira**: separate within-dataset event study plus a cross-dataset test of the UAH model, never pooled.
+* **Wawage**: unlabelled demo trips. **Nazirkar**: v1 record, audited.
+* Results (details in `reports/methodology.md` §11): leave-one-driver-out macro-F1 **0.832** (speed-only 0.681; speed-matched 0.840 with speed AUC 0.50), trip level 26/28. The model does **not** transfer to Ferreira's urban manoeuvres (macro-F1 0.445; 83 % of windows outside the training range).

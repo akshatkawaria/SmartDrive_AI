@@ -1,0 +1,18 @@
+feature,signal,statistic,unit,description,group
+a_h__mean,a_h,mean,m/s²,mean horizontal acceleration,acceleration
+a_h__std,a_h,std,m/s²,variability of horizontal acceleration,acceleration
+a_h__p95,a_h,p95,m/s²,95th percentile horizontal acceleration (strong manoeuvres),acceleration
+a_h__max,a_h,max,m/s²,peak horizontal acceleration,acceleration
+a_h__frac_firm,a_h,frac>2,fraction,share of time with |a_h| > 2.0 m/s²,acceleration
+a_h__frac_harsh,a_h,frac>3,fraction,share of time with |a_h| > 3.0 m/s²,acceleration
+a_h__peaks_per_min,a_h,peaks,1/min,distinct peaks of a_h above 2.0 m/s² per minute,acceleration
+jerk_h__rms,jerk_h,rms,m/s³,RMS horizontal jerk (abruptness),acceleration
+jerk_h__p95,jerk_h,p95,m/s³,95th percentile horizontal jerk,acceleration
+a_v__std,a_v,std,m/s²,vertical vibration (road roughness),acceleration
+a_v__p95abs,a_v,p95abs,m/s²,95th percentile |vertical acceleration|,acceleration
+yaw_rate__meanabs,yaw_rate,meanabs,rad/s,mean |yaw rate| (turning),rotation
+yaw_rate__std,yaw_rate,std,rad/s,variability of yaw rate,rotation
+yaw_rate__p95abs,yaw_rate,p95abs,rad/s,95th percentile |yaw rate| (sharp turns),rotation
+yaw_rate__frac_turn,yaw_rate,frac>turn,fraction,share of time with |yaw rate| > 0.15 rad/s,rotation
+w_mag__mean,w_mag,mean,rad/s,mean total rotation rate,rotation
+w_mag__p95,w_mag,p95,rad/s,95th percentile total rotation rate,rotation

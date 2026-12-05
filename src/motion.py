@@ -79,7 +79,7 @@ def process_raw_frame(df: pd.DataFrame, fs: float = config.TARGET_HZ, accel_incl
     Raw accelerometer: gravity = ``MOTION_GRAVITY_CUTOFF_HZ`` (0.05 Hz) low-pass, linear = raw − gravity.
     A rigid mount is assumed: gravity's direction in the phone frame then changes only slowly
     (road grade, car pitch), while manoeuvres (1-10 s) stay in the linear part. The faster 0.3 Hz
-    estimate of pipeline v1 absorbed ~40 % of slow braking/acceleration (see methodology).
+    estimate of pipeline v1 removed about a third of the horizontal acceleration amplitude (see notebook 04).
     Linear-only accelerometer: the vertical direction cannot be measured; ``a_h`` then
     falls back to |a| (vertical included) and ``a_v``/``yaw_rate`` are NaN; the frame is
     flagged with ``attrs['vertical_known'] = False``.

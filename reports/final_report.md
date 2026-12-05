@@ -2,23 +2,21 @@
 
 **AIML Engineering Laboratory project · Domain: Automobiles**
 **Team:** Student 1 (data science and machine learning), Student 2 (application and integration)
-**Repository:** `SmartDrive_AI` · all results produced by the code in this repository (`python -m src.train`, `python -m src.evaluate`)
+**Repository:** `SmartDrive_AI` · pipeline v2 · all results produced by the code in this repository (`python -m src.experiment`, `python -m src.analysis_v2`)
 
 ---
 
 ## 1. Abstract
 
-SmartDrive AI classifies driving behaviour from smartphone accelerometer and gyroscope signals and summarises a trip with an experimental risk index.
+SmartDrive AI classifies driving behaviour as Normal or Aggressive from a smartphone's accelerometer and gyroscope, and summarises a trip with a validated verdict and an experimental risk index.
 
-We first verified the proposed primary dataset (Wawage & Deshpande, 2022). It contains **no behaviour labels**, and after the first one to three minutes of every recording its sensor values are **frozen**. We therefore trained on the only verified, obtainable labelled dataset with both sensors (Nazirkar, 2021): two trips by one driver, with 17 segments labelled Normal or Aggressive. The Wawage data serves as unlabelled field data.
+The first version (v1) was trained on the Nazirkar (2021) dataset and reached macro-F1 0.79 on held-out trips, but an audit showed that its labels encode **moving vs stationary**. Labels alternate segment by segment, 72 % of "Normal" time is a stationary car, and GPS speed alone outscored the model (0.84). v1 was retired.
 
-The pipeline cleans and synchronises the streams, resamples to 10 Hz, removes gravity, low-pass filters at 2 Hz, cuts 10-second windows with 50 % overlap, and extracts 36 orientation-invariant statistical features. We compared five algorithms (Logistic Regression, KNN, SVM, Random Forest, XGBoost) over four window lengths and two feature sets. Evaluation used nested, group-aware validation: leave-one-trip-out testing with segment-grouped tuning.
+Pipeline v2 is trained on the **UAH-DriveSet** (Romera et al., 2016): 6 drivers in 6 cars, each instructed to drive the same motorway and secondary-road routes normally and aggressively (28 trips; Drowsy trips excluded and never relabelled). Each trip is converted into the app's upload format and processed by the same code as a user upload. That code estimates gravity with a 0.05 Hz low-pass (calibrated against the phone's attitude) and derives **orientation-invariant** horizontal and vertical acceleration, horizontal jerk, yaw rate and rotation magnitude. It then computes 17 physically meaningful features over 60 s windows. Six algorithms (LR, KNN, SVM, RF, Gradient Boosting, XGBoost) were compared over four window lengths with **nested leave-one-driver-out** evaluation and selection on validation only.
 
-The selected model (Logistic Regression, chosen on validation macro-F1) reaches **accuracy 0.803, macro-F1 0.791 and ROC-AUC 0.856** on held-out trips. Validity checks show, however, that a **one-feature GPS-speed baseline scores higher (macro-F1 0.843)**, and that on windows where the car is moving **every model is at chance level** (moving-only macro-F1 0.47–0.50). The dataset's labels coincide with moving versus stationary, and the models learned that distinction rather than driving style.
+The selected RBF-SVM reaches, on drivers it never saw, **macro-F1 0.832, balanced accuracy 0.824, aggressive recall 0.734 and ROC-AUC 0.863**, and classifies **26 of 28 trips** correctly. It beats the majority class (0.384), GPS speed alone (0.681) and a learned threshold rule (0.743). On subsets where speed carries no class information (speed AUC 0.50) it keeps macro-F1 0.840, so it is **not** a speed detector. Per-driver macro-F1 ranges from 0.70 to 0.90. On a second dataset of urban manoeuvres (Ferreira et al., 2017), the same features work within that dataset (macro-F1 0.84), but the UAH model **does not transfer** (macro-F1 0.45). 83 % of those windows lie outside its training range, and the app now flags such inputs.
 
-SmartDrive AI delivers a complete, tested, leakage-free pipeline and Streamlit dashboard, together with an honest account of what the available labels can support.
-
-**Keywords:** driving behaviour, smartphone sensors, inertial signals, time-series windows, group-aware cross-validation, data leakage, confounding.
+**Keywords:** driving behaviour, smartphone sensors, orientation invariance, leave-one-driver-out, confounding, data leakage, domain shift.
 
 ---
 
@@ -28,7 +26,7 @@ Road traffic crashes kill about 1.19 million people a year (World Health Organiz
 
 Every modern smartphone contains a three-axis **accelerometer** (linear acceleration, m/s²) and a three-axis **gyroscope** (angular velocity, rad/s). These sensors respond directly to manoeuvres: braking and accelerating change longitudinal acceleration, turning changes lateral acceleration and yaw rate, and abrupt manoeuvres produce high **jerk** (the rate of change of acceleration). A phone in a vehicle is therefore a low-cost platform for monitoring driving behaviour (Johnson & Trivedi, 2011; Castignani et al., 2015).
 
-This report describes SmartDrive AI from dataset verification to a working dashboard. It places particular emphasis on what the available data can and cannot show.
+This report describes SmartDrive AI from dataset verification to a working dashboard. It places particular emphasis on what the available data can and cannot show, including how the first version failed and how that failure was diagnosed and fixed.
 
 ## 3. Background and Motivation
 
@@ -40,28 +38,27 @@ This report describes SmartDrive AI from dataset verification to a working dashb
 
 **Motivation for this project.** We wanted to build a full pipeline (data verification, signal processing, ML, GUI) as an engineer would, and to report results that are genuinely reproducible rather than optimistic.
 
+
 ## 4. Problem Statement
 
-> Given a trip recorded by a smartphone's accelerometer and gyroscope, classify each time window as **Normal** or **Aggressive** driving, using a model trained and evaluated on genuinely labelled data without train/test leakage. Summarise the trip with an interpretable, time-based risk index, and present everything in a GUI that accepts user uploads.
+> Given a trip recorded by a smartphone's accelerometer and gyroscope, decide whether it was driven **normally or aggressively**, and show which parts of the trip drive that decision. The model must be trained and evaluated on genuinely labelled data, without leakage, and on **drivers it has never seen**. Its decision must not reduce to a trivial covariate such as speed or whether the car is moving. Present everything in a GUI that accepts user uploads and separates validated outputs from experimental indicators.
 
 Constraints:
-* No fabricated data or labels.
-* No class that the data does not contain (the originally proposed "Risky" class does not exist in any obtainable dataset).
+* No fabricated data, labels or results. No class that the data does not contain ("Drowsy" is never renamed "Aggressive" or "Risky").
+* GPS speed is never a model input, either openly or as a hidden shortcut.
+* No optimisation on the test set. Identical preprocessing in training and inference.
 * No accident-prediction claims.
-* Identical preprocessing in training and inference.
 
 ## 5. Objectives
 
-1. Acquire and **verify** candidate datasets: files, labels, units, sampling, quality and licence.
-2. Implement cleaning, de-duplication, stale-value detection, resampling and time-based synchronisation.
-3. Implement signal processing: gravity removal, filtering, magnitudes and jerk.
-4. Segment signals into sliding windows without crossing label boundaries, and extract documented features.
-5. Compare five ML algorithms with hyperparameter tuning under **group-aware** evaluation.
-6. Select the final model on validation results only, explain it, and serialise it with its configuration.
-7. Quantify threats to validity: leakage, the speed confound and domain shift.
-8. Build a Streamlit dashboard: upload, validation, predictions, risk timeline, sensor analytics and model performance.
-9. Test every module, including edge cases and CLI–GUI consistency.
-10. Document everything reproducibly: notebooks, report, presentation and viva preparation.
+1. Find out why v1 failed (labels, imbalance, recording bias, GPS leakage, orientation, window leakage) and document the evidence.
+2. Find, verify and integrate better labelled data: files, annotations, drivers, sampling rates and licences. Never combine incompatible datasets, and test cross-dataset generalisation separately.
+3. Improve the signal processing: synchronisation, gravity removal, orientation-invariant signals, filtering, windows and temporal features (peaks, jerk, braking, turning).
+4. Compare at least five algorithms with proper tuning and class-imbalance handling on training data only; select on validation.
+5. Evaluate driver-wise against majority, GPS-only and rule-based baselines, with speed-controlled and moving-only checks, sensor-fusion ablation, error analysis, trip-level scores and a cross-dataset test.
+6. Explain the model with permutation importance and SHAP, without causal claims.
+7. Update the dashboard so it uses the training preprocessing exactly, refuses inputs it cannot handle, flags out-of-range inputs and labels the risk index as experimental.
+8. Keep everything reproducible and tested, and document every methodological change.
 
 ## 6. Literature Review
 
@@ -74,6 +71,7 @@ Constraints:
 * **Romera et al. (2016)** released the UAH-DriveSet: several drivers performing instructed normal, drowsy and aggressive behaviours on two road types, recorded with a smartphone app. It is a multi-driver benchmark with trip-level behaviour labels.
 * **Kwapisz et al. (2011)** showed for human activity recognition that simple statistical features over fixed-length accelerometer windows support accurate classification. Our windowed statistical features follow the same pattern.
 * **Wawage & Deshpande (2022)** published the smartphone dataset proposed as this project's primary source. They mention Normal/Aggressive/Risky classes but do not release labels.
+* **Nazirkar (2021)** published a two-trip, one-driver dataset with segment-level Normal/Aggressive labels. Our audit shows that its labels coincide with whether the car is moving (§11).
 * **Methodology:** Kaufman et al. (2012) formalise data leakage. Saeb et al. (2017) show that record-wise cross-validation overestimates accuracy compared with subject-wise splits. Roberts et al. (2017) recommend blocked or grouped cross-validation for structured data. These works motivate our evaluation design.
 
 ## 7. Existing Systems
@@ -83,324 +81,387 @@ Constraints:
 | Insurance telematics ("pay how you drive") | OEM or plug-in devices, insurer smartphone apps | accelerometer, GPS, sometimes gyroscope | proprietary scoring; not transparent; usually GPS-heavy |
 | Fleet management | dedicated in-vehicle units | CAN bus, GPS, inertial | hardware cost; closed models |
 | Research prototypes | MIROAD-style apps (Johnson & Trivedi, 2011); SenseFleet (Castignani et al., 2015) | phone sensors | event-level labels, small cohorts |
-| Public datasets | UAH-DriveSet; Ferreira Júnior et al. (2017); Wawage (2022); Nazirkar (2021) | phone sensors | small, few drivers; labels missing, coarse or undocumented |
+| Public datasets | UAH-DriveSet; Ferreira Júnior et al. (2017); Wawage (2022); Nazirkar (2021) | phone sensors | small, few drivers; labels missing, coarse, undocumented or confounded |
 
-Most systems combine GPS speed with inertial data. Because SmartDrive AI must work with only an uploaded accelerometer/gyroscope CSV, it uses **inertial sensors only**, which turns out to be central to the findings.
+Most systems combine GPS speed with inertial data. Because SmartDrive AI must work with only an uploaded accelerometer/gyroscope CSV, it uses **inertial sensors only**. GPS speed is used solely to check that the model has not learned speed.
+
 
 ## 8. Research Gap
 
-1. **Label availability.** The proposed primary dataset has no labels, and other public phone datasets are small, have few drivers, or come with undocumented labelling procedures.
-2. **Evaluation practice.** Many small-dataset studies use random splits over overlapping windows, which inflate results (demonstrated here: macro-F1 0.879 with random splits versus 0.791 with trip-level splits).
-3. **Confound checks.** Studies rarely test whether "aggressive" labels are separable from trivial covariates such as whether the car is moving. We make this check explicit with a speed-only baseline and moving-only evaluation.
-4. **Deployment consistency.** Research code often preprocesses training and inference data differently. SmartDrive AI uses one code path for training, the CLI and the GUI, and tests it.
-5. **Risk aggregation.** Window-count scores double-count time when windows overlap. We propose a time-coverage risk index.
+1. **Label validity.** Public phone datasets are small, and their labels are often coarse or undocumented. v1 showed that labels can coincide with a trivial covariate (motion), so a model scores well for the wrong reason.
+2. **Evaluation practice.** Random splits over overlapping windows, or splits that keep a driver on both sides, inflate scores. Driver-wise testing is the deployment-relevant protocol.
+3. **Confound checks.** Few studies test whether a style classifier survives when speed is equalised between classes. We test it directly (speed-matched subsets).
+4. **Cross-dataset honesty.** Results are rarely checked on a second dataset; we report a negative cross-dataset result and act on it (out-of-range flag).
+5. **Deployment consistency.** Training and inference preprocessing often diverge. SmartDrive AI converts its training data to the upload format and uses one code path, with tests.
 
-## 9. Proposed Methodology
+## 9. Proposed Methodology (pipeline v2)
 
 ```
-            ┌────────────┐   ┌──────────────┐   ┌──────────────────┐   ┌──────────────────┐
- raw CSV ──►│ validation │──►│ cleaning     │──►│ 10 Hz grid, sync │──►│ gravity removal  │
-            └────────────┘   │ repeats,     │   │ bin averaging,   │   │ 2 Hz Butterworth │
-                             │ stale values │   │ gaps split trip  │   │ |a|, |ω|, jerk   │
-                             └──────────────┘   └──────────────────┘   └────────┬─────────┘
-                                                                                │
-   risk index ◄── window probabilities ◄── scaler + classifier ◄── 36 features ◄── 10 s windows (50 %)
-   (time-based)                            (Logistic Regression)
+ UAH trip ─► uah_to_canonical ─┐
+                               ├─► validation ─► cleaning ─► 10 Hz grid ─► gravity 0.05 Hz ─► 2 Hz low-pass
+ user CSV ─────────────────────┘                                            │
+                                                                            ▼
+  trip verdict ◄── mean P ◄── RBF-SVM ◄── 17 features ◄── 60 s windows ◄── a_h, a_v, jerk_h, yaw_rate, |ω|
+  risk index (experimental) ◄─┘          (scaler fitted on training folds)
 ```
 
-Design decisions (justified in later chapters and in `reports/methodology.md`):
-* Binary Normal/Aggressive scope, because no obtainable dataset has a genuine third class.
-* 10 Hz common grid, the native rate of the labelled data.
-* Windows cut inside labelled segments.
-* Nested group-aware evaluation, with selection on validation only.
-* Orientation-invariant features, because phone orientation differs between datasets.
-* Confound and leakage experiments reported alongside the main results.
+Key decisions (justified in `reports/methodology.md` §14):
+* **UAH-DriveSet** for training, with genuine style labels recorded while driving, from 6 drivers.
+* **One code path:** UAH is converted to what a phone exports and goes through the upload pipeline.
+* **Orientation-invariant motion signals** that separate driving forces (horizontal) from road vibration (vertical).
+* **Nested leave-one-driver-out** evaluation, with selection on inner validation only.
+* **Baselines and confound checks** reported alongside the main results.
 
 ## 10. Dataset Description
 
-Full details: `reports/dataset_documentation.md`, `reports/dataset_feasibility_report.md`, notebook 01.
+Full details: `reports/dataset_documentation.md`; verification log: `reports/dataset_feasibility_report.md` §14–15.
 
-**10.1 Labelled dataset: Nazirkar (2021), CC BY 4.0.**
-* Two trips on 17 March 2021: 762 s and 667 s, 7,603 and 6,646 rows at **10 Hz**.
-* Linear acceleration in m/s² (gravity removed); angular velocity in rad/s, verified because `gyro_y` follows the GPS heading rate (r = −0.73 / −0.64).
-* A merged file adds `label` (0 Normal, 1 Aggressive). We verified that it is the 17:14 trip followed by the 18:45 trip row for row (max |Δ| = 4.9 × 10⁻⁷).
-* Labels are **segment-level**: **17 segments** (9 Normal, 8 Aggressive; 14–210 s); 580.5 s Normal and 844.4 s Aggressive.
-* One driver, phone and car (presumed): driver-independent evaluation is impossible.
-* **Confound:** every Normal segment has a mean GPS speed ≤ 2.24 m/s, and every Aggressive segment ≥ 4.27 m/s.
+| | UAH-DriveSet | Ferreira 2017 | Wawage 2022 | Nazirkar 2021 |
+|---|---|---|---|---|
+| Role | training + driver-wise test | event study + cross-dataset test | unlabelled demos | v1 only (audited) |
+| Labels | trip-level instructed NORMAL / AGGRESSIVE / DROWSY | 69 timed manoeuvres (55 / 14) | none | segment-level (encodes motion) |
+| Drivers | 6 | 2 | several | 1 |
+| Rate | 10 Hz | ~51 Hz | ~50 Hz (mostly stale) | 10 Hz |
+| Licence | non-commercial, no redistribution | no licence file (analysis only) | CC BY 4.0 | CC BY 4.0 |
 
-**10.2 Field dataset: Wawage & Deshpande (2022), CC BY 4.0.**
-* 16 day-wise trips (2020) and 7 driver sessions (2021).
-* Raw accelerometer including gravity, in m/s²; gyroscope in **rad/s** (documented as °/s).
-* **No labels.**
-* 63–97 % exact-repeat rows. After the first ~1–3 minutes, values freeze while the counter continues (68–98 % of each recording's span).
-* Used only as unlabelled demonstration data.
+**UAH-DriveSet, as used:** 17 Normal trips (221.9 min) and 11 Aggressive trips (134.1 min) on a ~25 km motorway and a ~16 km secondary road. D6 has no aggressive secondary-road trip. 12 Drowsy trips (168.0 min) are excluded and described separately. Data: 10 Hz user acceleration (g, gravity removed, device frame) and attitude angles (radians), but no gyroscope rates. Labels are the instruction given to the driver for the whole trip. The app's own `SEMANTIC` scores are not used as labels. At 60 s: 669 windows (417 Normal / 252 Aggressive).
 
-**10.3 Not obtained:** UAH-DriveSet (server unreachable from our environment; documented as future work).
+**Datasets are not pooled.** Their labels mean different things (trip style, single manoeuvre, motion state) and their sensors, frames and rates differ.
 
-## 11. Data Cleaning and Preprocessing
+## 11. Root-Cause Analysis of v1
 
-(`src/preprocessing.py`, notebook 02)
+`scripts/audit_nazirkar.py` → `reports/legacy_nazirkar/nazirkar_audit.json`; notebook 01.
 
-| Step | Rule | Effect |
+| Question | Finding |
+|---|---|
+| Labels | strictly alternate Normal/Aggressive within each trip (17 segments) |
+| Recording bias | **71.9 % of Normal time stationary** (< 0.5 m/s); every Normal segment's mean speed ≤ 2.24 m/s, every Aggressive one ≥ 4.27 m/s |
+| Class balance while moving | at 10 s only **19 moving Normal windows**, 15 of them from one segment |
+| GPS leakage | speed was never a feature, but the inertial features encode it (Spearman ρ 0.68–0.76); window speed AUC 0.94 |
+| Orientation | v1 used magnitudes (invariant) but mixed vibration with driving forces |
+| Window leakage | v1's protocol was leakage-free (leave-one-trip-out); a random split inflated macro-F1 0.79 → 0.88 |
+| Result | GPS speed alone 0.843 > model 0.791; moving-only macro-F1 0.47–0.50 (chance) |
+
+**Conclusion:** the labels encode motion state. No preprocessing or model choice can recover a style signal that the labels do not contain, so v1 was retired and kept as an audited record (`reports/legacy_nazirkar/`, `models/legacy_nazirkar_model.joblib`, `notebooks/legacy_nazirkar/`).
+
+## 12. Data Preparation and Preprocessing
+
+**UAH conventions, checked against GPS** (notebook 02):
+* Gravity lies on the phone's x axis in 40/40 trips.
+* z is longitudinal: its correlation with GPS acceleration is positive in every trip (median r 0.33, range 0.13–0.55; GPS lags ≈ 1.2 s).
+* The attitude yaw rate follows the GPS course rate (median r −0.79; r < −0.5 in 36/40 trips).
+* Angles are radians, although the reader tool says degrees.
+
+**Conversion** (`data_loader.uah_to_canonical`):
+* raw accelerometer = g₀·(user acceleration + ĝ), with ĝ from roll and pitch;
+* gyroscope = dyaw/dt·ĝ + droll/dt·e₁ + dpitch/dt·e₂. This makes ω·ĝ exactly the yaw rate (tested to 10⁻¹⁷).
+
+The converted trip passes validation and is auto-detected as a raw accelerometer. A test confirms that the upload path reproduces the training windows bit for bit.
+
+**Cleaning, resampling and synchronisation** are unchanged from v1:
+* exact repeats removed, duplicate timestamps averaged, stale values removed;
+* 10 Hz bin-averaged grid; gaps over 0.5 s split the trip;
+* time-based synchronisation of separate accelerometer and gyroscope files.
+
+UAH needed no repairs (stable 10 Hz, no duplicates).
+
+## 13. Exploratory Data Analysis (notebook 03)
+
+* Aggressive trips have heavier tails of horizontal acceleration and jerk (95th percentile of |a_h| 1.01 vs 0.65 m/s²; jerk 2.97 vs 2.41 m/s³). Vertical vibration differs much less. The distributions overlap heavily, because much of an aggressive trip is ordinary cruising.
+* **Speed:** aggressive windows were faster on the same road (median +11 km/h on the motorway, +5.5 km/h on the secondary road). Window speed has in-sample AUC 0.71 (v1: 0.94). Model features correlate only weakly with speed (largest |ρ| 0.30, yaw-rate features).
+* **Drivers differ strongly.** D1's aggressive driving is close to D1's normal driving (a_h p95 0.67 vs 0.54), while D6's *Normal* jerk exceeds the *Aggressive* jerk of D1 and D3. This is why only driver-wise evaluation is meaningful.
+
+## 14. Signal Processing (notebook 04, `src/motion.py`)
+
+| Signal | Definition | Meaning |
 |---|---|---|
-| Non-numeric rows | dropped and reported | 13 cells in 5 field files; 0 in the labelled data |
-| Exact repeats | removed | e.g. Driver-1: 68,095 of 100,199 rows |
-| Same-time, different values | averaged | e.g. Driver-1: 20 timestamps |
-| **Stale values** | X/Y/Z held identical for > 0.5 s → missing | e.g. Driver-1: 879.9 s removed; 121 s genuine |
-| Resampling | 10 Hz bin average; interpolate gaps ≤ 0.5 s | labelled trips: 7,621 and 6,669 grid points, 1 segment each |
-| Long gaps | > 0.5 s split the recording; segments < 2 s dropped | filters and windows never cross gaps |
-| Synchronisation | accelerometer and gyroscope on a shared time grid; both must be valid | never merged by row index |
-| Units | gyroscope → rad/s | checked empirically |
+| a_h | ‖a − (a·ĝ)ĝ‖ | horizontal acceleration (braking, accelerating, cornering) |
+| a_v | a·ĝ | vertical acceleration (road vibration) |
+| jerk_h | ‖d a_h / dt‖ | abruptness |
+| yaw_rate | ω·ĝ | turning |
+| w_mag | ‖ω‖ | total rotation |
 
-**Missing-value strategy.** Never zero-fill; interpolate only gaps up to 0.5 s; never bridge long gaps. In the field data, missingness is *not* random: it is concentrated after the first minutes of each recording, so only the early part is usable.
+**Gravity cutoff by physical calibration.** UAH supplies the true gravity direction from the phone's attitude filter. For each cutoff we computed the median, over 28 trips, of the correlation between estimated and attitude-based 60 s window a_h p95, and the amplitude ratio:
 
-**Bin averaging.** For a grid time $t_k = k/f_s$, the resampled value is
-$$\hat{x}(t_k) = \frac{1}{|B_k|}\sum_{i \in B_k} x_i,\qquad B_k = \{\, i : |t_i - t_k| < \tfrac{1}{2f_s} \,\}.$$
-This is a moving-average (boxcar) low-pass followed by decimation, which reduces aliasing when faster sources are downsampled.
+| cutoff | r | amplitude ratio |
+|---|---|---|
+| 0.02 Hz | 0.90 | 1.27 |
+| **0.05 Hz (chosen)** | **0.93** | **1.09** |
+| 0.1 Hz | 0.93 | 0.92 |
+| 0.3 Hz (v1) | 0.81 | 0.66 |
 
-## 12. Exploratory Data Analysis
+v1's 0.3 Hz estimate follows sustained braking and removes about a third of the horizontal amplitude. 0.05 Hz was fixed on this calibration **before** any classification experiment. 0.1 Hz would have been equally defensible, and the classifier was deliberately not re-run with it.
 
-(notebook 03; 20 analyses with interpretations)
+Trade-offs:
+* a 2–3 s, 4 m/s² braking pulse keeps about 73 % of its peak;
+* after the phone is moved, the estimate needs roughly 10–20 s to settle (§21).
 
-* **Class balance:** 59.3 % Aggressive by rows. At 10 s, 157 Aggressive and 102 Normal windows. Handled with class weights.
-* **Intensity:** median |a| is 0.37 m/s² (Normal) vs 1.27 m/s² (Aggressive); |ω| 0.021 vs 0.111 rad/s; |j| 2.19 vs 7.54 m/s³. The difference is consistent in both trips.
-* **Correlation:** individual axes are weakly correlated (|r| ≤ 0.45). The magnitudes and **speed** correlate with the label.
-* **Outliers:** ≈ 5.5 % of samples exceed the 1.5·IQR fence, and over 90 % of them lie in aggressive segments. They are genuine events and are kept.
-* **Trip differences:** Normal segments of `trip_1714` include more motion (mean |a| 0.69 vs 0.33 m/s²; its last Normal segment contains driving at 4–6 m/s). This explains the differences between folds.
-* **Time series with speed** (figure in notebook 03): aggressive-labelled stretches coincide with the car moving, and most Normal stretches with the car stationary.
-* **Field data:** genuine field intensities resemble the labelled Normal class (domain shift: different phone, mount and vehicle).
+**Noise filter:** a 4th-order zero-phase Butterworth at 2 Hz, applied per gap-free segment.
 
-## 13. Signal Processing
+**Orientation invariance** is tested: rotating the phone by (35°, −60°, 120°) changes features by less than 10⁻¹².
 
-(`src/signal_processing.py`, notebook 04)
+**Linear-only input** (gravity already removed) cannot provide a_v and yaw_rate, so the v2 model refuses it with an explanation.
 
-**Gravity removal** (raw accelerometers only). Gravity is estimated with a low-pass filter and subtracted:
-$$\mathbf{g}(t) = \mathrm{LP}_{0.3\,\mathrm{Hz}}\{\mathbf{a}_{raw}(t)\},\qquad \mathbf{a}_{lin}(t) = \mathbf{a}_{raw}(t) - \mathbf{g}(t).$$
+## 15. Feature Engineering (notebook 05, `motion.FEATURE_SPEC`)
 
-**Butterworth low-pass.** The magnitude response of an order-$n$ Butterworth filter with cutoff $f_c$ is
-$$|H(f)|^2 = \frac{1}{1 + (f/f_c)^{2n}}.$$
-It is maximally flat in the passband (Butterworth, 1930). We use $n = 4$, $f_c = 2$ Hz, applied forward and backward (`filtfilt`). This gives zero phase shift, so events are not displaced in time, and an effective power response of $|H|^4$.
+17 features per window, fixed a priori; no speed feature.
 
-**Cutoff choice.** Welch power spectra (Welch, 1967) place the dominant frequencies at 0.04–1.33 Hz, with 19–45 % of power above 2 Hz. We tested cutoffs in a nested experiment (validation macro-F1: 1 Hz 0.881, **2 Hz 0.875**, 3 Hz 0.877, 4 Hz 0.872, none 0.863). The differences are smaller than the fold-to-fold variation. 2 Hz was kept because it is within 0.006 of the best, preserves manoeuvre frequencies and suppresses device-specific vibration. The unfiltered variant scored best on *test* (0.808), but choosing on test data would be leakage.
+| Signal | Features |
+|---|---|
+| a_h | mean, std, p95, max, fraction of time above 2 m/s² (firm) and above 3 m/s² (harsh), peaks above 2 m/s² per minute |
+| jerk_h | RMS, p95 |
+| a_v | std, p95 of \|a_v\| |
+| yaw_rate | mean \|·\|, std, p95 of \|·\|, fraction of time above 0.15 rad/s |
+| w_mag | mean, p95 |
 
-**Derived signals.**
-$$|a| = \sqrt{a_x^2 + a_y^2 + a_z^2},\quad |\omega| = \sqrt{g_x^2+g_y^2+g_z^2},\quad \mathbf{j}(t_k) = \frac{\mathbf{a}(t_k) - \mathbf{a}(t_{k-1})}{\Delta t}.$$
-Magnitudes do not change when the phone is rotated, because a rotation $R$ preserves the norm: $\lVert R\mathbf{a}\rVert = \lVert\mathbf{a}\rVert$.
+**Windows:** 10/20/30/60 s with 50 % overlap, cut inside one trip, each inheriting the trip's label.
 
-**Windowing.** Windows of $W \in \{2,3,5,10\}$ s ($N = W f_s$ samples) with step $N/2$. They are cut inside each labelled segment, giving 1,402 / 927 / 546 / 259 windows.
+**Univariate in-sample AUCs:**
+* a_h statistics 0.84–0.86;
+* rotation magnitude 0.74–0.78;
+* jerk 0.74–0.77;
+* vertical 0.62;
+* yaw rate 0.55–0.61.
 
-## 14. Feature Engineering
+The thresholds come from the harsh-event literature and are rarely exceeded on UAH roads.
 
-(`src/feature_extraction.py`, `reports/feature_documentation.csv`, notebook 05)
+**Feature selection** is done through the sensor-fusion ablation (§17.5), evaluated with the full nested protocol. Correlated features are handled by regularisation.
 
-For a window $x_1, \dots, x_N$:
+## 16. Algorithms and Training (notebook 06, `src/experiment.py`)
 
-$$\mu = \tfrac{1}{N}\textstyle\sum x_i,\quad \sigma^2 = \tfrac{1}{N}\textstyle\sum (x_i-\mu)^2,\quad \mathrm{RMS} = \sqrt{\tfrac{1}{N}\textstyle\sum x_i^2},\quad E = \tfrac1N\textstyle\sum x_i^2,$$
-$$\mathrm{IQR} = Q_3 - Q_1,\quad \mathrm{skew} = \frac{\tfrac1N\sum(x_i-\mu)^3}{\sigma^3},\quad \mathrm{kurt} = \frac{\tfrac1N\sum(x_i-\mu)^4}{\sigma^4} - 3,$$
+| Model | Grid |
+|---|---|
+| Logistic Regression (L2, balanced) | C ∈ {0.01, 0.1, 1, 10} |
+| KNN | k ∈ {11, 31, 61} × {uniform, distance} |
+| **SVM** (RBF, balanced, sigmoid-calibrated) | C ∈ {0.1, 1, 10} × γ ∈ {scale, 0.01} |
+| Random Forest (300 trees, balanced) | depth ∈ {4, 8, None} × min leaf ∈ {5, 20} |
+| Gradient Boosting (HistGB, balanced) | lr ∈ {0.03, 0.1} × depth ∈ {2, 4} × min leaf ∈ {20, 50} |
+| XGBoost (300 trees) | depth ∈ {2, 4} × lr ∈ {0.03, 0.1} × min child weight ∈ {1, 10}; scale_pos_weight from the training fold |
 
-plus median, min, max and range, and the signal magnitude area $\mathrm{SMA} = \tfrac1N\sum(|x_i|+|y_i|+|z_i|)$.
+**Protocol:**
+* The outer loop is **leave-one-driver-out** (6 folds). The inner loop is `GridSearchCV` with leave-one-driver-out over the 5 training drivers, scoring macro-F1.
+* Class weights come from the training fold only. No resampling is used: SMOTE would interpolate overlapping windows of one trip.
+* 24 configurations (4 windows × 6 algorithms) were selected on **mean inner-validation macro-F1**. Test scores were never used for selection.
 
-* `all` set: 12 statistics × 9 signals + 2 SMA = **110 features**.
-* `orientation_invariant` set: 12 statistics × {|a|, |ω|, |j|} = **36 features**. A test checks that rotating the phone leaves these features unchanged.
+**Validation macro-F1 by window length:**
 
-**Selection.** Single features already separate the labels strongly (rank-AUC up to 0.95 for |a| IQR/RMS). Many pairs are redundant (41 of 630 pairs have |r| > 0.95). Correlation filtering and SelectKBest (fitted inside training folds) did **not** improve validation macro-F1 (0.878–0.884 vs 0.901), so all 36 invariant features were kept, with L2 regularisation handling the redundancy.
+| | 10 s | 20 s | 30 s | 60 s |
+|---|---|---|---|---|
+| LR | 0.688 | 0.713 | 0.729 | 0.792 |
+| KNN | 0.709 | 0.739 | 0.754 | 0.786 |
+| **SVM** | 0.717 | 0.761 | 0.766 | **0.820** |
+| RF | 0.711 | 0.748 | 0.763 | 0.790 |
+| GB | 0.711 | 0.744 | 0.765 | 0.803 |
+| XGBoost | 0.709 | 0.747 | 0.771 | 0.804 |
 
-## 15. Algorithms Used
+**Selected:** 60 s RBF-SVM (validation 0.820). Validation and test rankings agree (Spearman 0.96 over the 24 configurations).
 
-**Logistic Regression** models $P(y{=}1\mid\mathbf{x}) = \sigma(\mathbf{w}^\top\mathbf{x}+b)$ with $\sigma(z) = 1/(1+e^{-z})$. It minimises
-$$\mathcal{L} = -\sum_i \big[y_i\log p_i + (1-y_i)\log(1-p_i)\big] + \frac{1}{2C}\lVert\mathbf{w}\rVert^2 .$$
-The decision boundary is linear, and $w_j$ is the change in log-odds per standard deviation of feature $j$.
+**Caveat:** 60 s is the longest window in the a-priori grid, and the trend was still rising. Longer windows were not tried afterwards, because choosing them after seeing results would be optimising on the test results.
 
-**K-Nearest Neighbours** (Cover & Hart, 1967) predicts the (optionally distance-weighted) majority class of the $k$ nearest training windows under the Euclidean distance $d(\mathbf{x},\mathbf{x}') = \lVert\mathbf{x}-\mathbf{x}'\rVert_2$, which requires standardised features.
+**Final model:** retuned with leave-one-driver-out CV on all 6 drivers (C = 10, γ = scale; CV macro-F1 0.825), refitted on all 669 windows, and saved with its feature order, configuration and training feature range.
 
-**Support Vector Machine** (Cortes & Vapnik, 1995) solves
-$$\min_{\mathbf{w},b,\xi}\ \tfrac12\lVert\mathbf{w}\rVert^2 + C\sum_i\xi_i\ \ \text{s.t.}\ \ y_i(\mathbf{w}^\top\phi(\mathbf{x}_i)+b) \ge 1-\xi_i,\ \xi_i \ge 0,$$
-with the RBF kernel $K(\mathbf{x},\mathbf{x}') = \exp(-\gamma\lVert\mathbf{x}-\mathbf{x}'\rVert^2)$. Probabilities come from Platt scaling (Platt, 1999): a sigmoid fitted on cross-validated decision values of the training data.
+## 17. Evaluation (notebook 07, `src/analysis_v2.py`)
 
-**Random Forest** (Breiman, 2001) averages $B$ decision trees, each grown on a bootstrap sample with a random feature subset at every split. Splits minimise Gini impurity $G = 1-\sum_k p_k^2$. Averaging de-correlated trees reduces variance.
+All window metrics are pooled over the 6 held-out drivers. Each window is predicted once, by a model that never saw its driver. The positive class is Aggressive.
 
-**XGBoost** (Chen & Guestrin, 2016) adds trees sequentially, $\hat{y}^{(t)} = \hat{y}^{(t-1)} + \eta f_t(\mathbf{x})$. Each tree minimises a second-order approximation of the loss plus $\Omega(f) = \gamma T + \tfrac12\lambda\lVert\mathbf{w}\rVert^2$, where $T$ is the number of leaves.
+### 17.1 Main result and baselines
 
-**Class imbalance.** "Balanced" class weights $w_c = n/(2 n_c)$ for LR, SVM and RF; `scale_pos_weight` $= n_0/n_1$ for XGBoost; a distance-weighting option for KNN. SMOTE was rejected because synthetic samples would interpolate between overlapping windows of the same segment.
+| | accuracy | bal. acc. | macro-F1 | precision A | recall A | recall N | AUC |
+|---|---|---|---|---|---|---|---|
+| Majority class | 0.623 | 0.500 | 0.384 | – | 0.000 | 1.000 | – |
+| GPS speed only (reference) | 0.698 | 0.682 | 0.681 | 0.595 | 0.619 | 0.746 | 0.698 |
+| Rule: a_h p95 > learned threshold | 0.746 | 0.768 | 0.743 | 0.617 | 0.857 | 0.679 | 0.837 |
+| **Selected model (60 s SVM)** | **0.846** | **0.824** | **0.832** | **0.837** | **0.734** | **0.914** | **0.863** |
+| Leaky random split (wrong) | 0.857 | 0.834 | 0.843 | 0.858 | 0.742 | 0.926 | 0.907 |
 
-## 16. Model Training
+Confusion matrix (rows true, columns predicted; Normal / Aggressive): **[[381, 36], [67, 185]]**. Missed aggressive windows (67) outnumber false alarms (36). The model is conservative.
 
-(`src/train.py`, notebook 06)
+![validity](v2/figures/validity_checks.png)
 
-* **Outer loop:** leave-one-trip-out. Two folds: train on `trip_1845` and test on `trip_1714`, then the reverse. Test predictions are pooled.
-* **Inner loop:** `StratifiedGroupKFold` with 4 folds over the training trip's **segments**; `GridSearchCV` maximises macro-F1 (grids in `reports/methodology.md` §8).
-* **Search space:** 5 models × 4 window lengths × 2 feature sets = 40 configurations, each run on both outer folds.
-* **Selection rule:** highest mean inner-validation macro-F1; ties go to the orientation-invariant set (portability).
+### 17.2 Is it a speed detector? No.
 
-Validation macro-F1 (mean of the two outer folds):
+* **Speed-matched subsets:** 20 random subsets with equal class counts per road × 5 km/h bin. In these subsets speed itself has AUC 0.500, while the model keeps macro-F1 **0.840 ± 0.009** (AUC 0.889).
+* **Moving only** (every sample above 20 km/h; 98 % of windows): macro-F1 0.832, unchanged. v1 collapsed to chance on the same check.
+* **Error analysis:** missed aggressive windows are *faster* than correctly classified normal ones (median 108 vs 91 km/h). The errors follow the motion physics, not speed.
 
-| feature_set | window_s | KNN | LogisticRegression | RandomForest | SVM | XGBoost |
+![speed](v2/figures/speed_vs_probability.png)
+
+### 17.3 Drivers, roads, trips
+
+| Held-out driver | D1 | D2 | D3 | D4 | D5 | D6 |
 |---|---|---|---|---|---|---|
-| all | 2 | 0.847 | 0.841 | 0.850 | 0.847 | 0.829 |
-| all | 3 | 0.858 | 0.845 | 0.843 | 0.850 | 0.828 |
-| all | 5 | 0.882 | 0.870 | 0.863 | 0.851 | 0.838 |
-| all | 10 | 0.899 | **0.906** | 0.896 | 0.866 | 0.854 |
-| orientation_invariant | 2 | 0.846 | 0.845 | 0.842 | 0.850 | 0.830 |
-| orientation_invariant | 3 | 0.855 | 0.842 | 0.834 | 0.850 | 0.824 |
-| orientation_invariant | 5 | 0.871 | 0.865 | 0.848 | 0.864 | 0.861 |
-| orientation_invariant | 10 | 0.888 | **0.901** | 0.887 | 0.872 | 0.862 |
+| macro-F1 | 0.700 | 0.905 | 0.786 | 0.847 | 0.897 | 0.803 |
+| recall Aggressive | 0.410 | 0.936 | 0.688 | 0.843 | 0.816 | 0.621 |
 
-**Selected:** Logistic Regression, 10 s windows, orientation-invariant features (validation 0.901; the best overall was the 110-feature variant at 0.906, a difference of 0.005). The invariant set was preferred because the deployed model must work on phones mounted in any orientation, as in the field data.
+* D1's mild aggressive style is the main failure: a model trained on the other five misses 59 % of D1's aggressive windows.
+* By road, macro-F1 is 0.820 on the motorway and 0.828 on the secondary road. Aggressive recall is lower on the secondary road (0.667 vs 0.772).
+* **Trip level** (mean window probability ≥ 0.5): **26/28 correct**, macro-F1 0.922, no Normal trip called Aggressive. Both errors are D1's aggressive trips (mean P 0.43 and 0.39). With 28 trips, one trip moves accuracy by 3.6 points.
 
-**Final model:** refitted on both trips, with $C$ re-tuned by 5-fold segment-grouped CV over all 17 segments (selected $C = 0.01$, i.e. strong regularisation; CV macro-F1 0.841).
+![drivers](v2/figures/per_driver.png)
 
-**Observation:** inner validation on `trip_1845` is almost perfect (0.97–1.00 for all models), because its Normal segments are almost all stationary. On `trip_1714` it is 0.74–0.80. The mean validation score therefore averages an easy fold and a hard one.
+### 17.4 Error analysis
 
-## 17. Model Evaluation
+| outcome | a_h p95 | jerk_h p95 | yaw p95 | a_v std | speed |
+|---|---|---|---|---|---|
+| TP | 0.913 | 2.77 | 0.032 | 0.259 | 105 km/h |
+| FN | 0.639 | 2.25 | 0.021 | 0.243 | 108 km/h |
+| FP | 0.789 | 2.43 | 0.033 | 0.266 | 90 km/h |
+| TN | 0.529 | 2.06 | 0.023 | 0.229 | 91 km/h |
 
-(`src/evaluate.py`, notebook 07, `reports/model_results.csv`)
+* **False negatives** are calm stretches of aggressive trips. A trip-level label cannot distinguish them, so they are an inherent limit of the labels.
+* **False positives** are normal windows with above-typical acceleration and turning.
 
-Positive class = Aggressive.
-* Precision = TP/(TP+FP); recall = TP/(TP+FN); $F_1 = 2PR/(P+R)$.
-* **Macro-F1** = mean of the per-class F1 scores (primary metric; insensitive to the class ratio).
-* Balanced accuracy = mean of the per-class recalls.
-* ROC-AUC = P(score of a random aggressive window > score of a random normal window).
+### 17.5 Sensor-fusion ablation
 
-**Held-out test results** (10 s windows, orientation-invariant, 259 pooled windows):
+| Feature group | n | validation | test macro-F1 | AUC | recall A |
+|---|---|---|---|---|---|
+| Accelerometer only | 11 | 0.811 | 0.826 | 0.845 | 0.750 |
+| Rotation only | 6 | 0.753 | 0.765 | 0.818 | 0.635 |
+| Fusion without vertical | 15 | 0.816 | 0.817 | 0.884 | 0.718 |
+| **Fusion** | 17 | **0.820** | **0.832** | 0.863 | 0.734 |
 
-| model | train F1 | val F1 | accuracy | precision (Agg) | recall (Agg) | recall (Norm) | **test macro-F1** | balanced acc. | ROC-AUC | moving-only F1 | moving-only AUC |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| **LogisticRegression** | 0.927 | 0.901 | 0.803 | 0.823 | 0.860 | 0.716 | **0.791** | 0.788 | 0.856 | 0.485 | 0.477 |
-| KNN | 1.000 | 0.888 | 0.853 | 0.829 | 0.955 | 0.696 | 0.838 | 0.826 | 0.793 | 0.502 | 0.286 |
-| SVM | 0.924 | 0.872 | 0.788 | 0.787 | 0.892 | 0.627 | 0.768 | 0.760 | 0.813 | 0.470 | 0.384 |
-| RandomForest | 0.945 | 0.887 | 0.807 | 0.813 | 0.885 | 0.686 | 0.792 | 0.786 | 0.826 | 0.470 | 0.367 |
-| XGBoost | 1.000 | 0.862 | 0.822 | 0.845 | 0.866 | 0.755 | 0.813 | 0.811 | 0.875 | 0.491 | 0.563 |
+* The accelerometer carries most of the signal. Rotation alone is weaker, partly because the UAH rates are reconstructed.
+* Fusion is best on validation and on pooled macro-F1, but the gain is small and not uniform: D1 improves from 0.64 to 0.70, while D6 drops from 0.92 to 0.80.
 
-Confusion matrices (TN / FP / FN / TP): LR 73/29/22/135; KNN 71/31/7/150; SVM 64/38/17/140; RF 70/32/18/139; XGBoost 77/25/21/136.
-Per-fold test macro-F1 (test = `trip_1714` / `trip_1845`): LR 0.769 / 0.817; KNN 0.758 / 0.934; SVM 0.687 / 0.857; RF 0.742 / 0.849; XGBoost 0.802 / 0.825.
+### 17.6 Explainability
 
-Test macro-F1 for all 40 configurations ranges from 0.766 to 0.838 (`reports/model_results.csv`).
+* Held-out permutation importance and SHAP (final model, 400 windows) agree. Mean horizontal acceleration dominates, followed by its spread and maximum, vertical variability and jerk. Higher values push towards Aggressive, consistent with the physical meaning.
+* Correlated features share importance, and SHAP signs can flip between correlated pairs (e.g. jerk p95 vs RMS).
+* These are **associations the model uses, learned from 6 drivers**, not causes of dangerous driving.
 
-![Model comparison](figures/model_comparison.png)
-![Confusion matrices](figures/confusion_matrices.png)
-![ROC curves](figures/roc_curves.png)
+![shap](v2/figures/shap_summary.png)
 
-**Validity experiments:**
+### 17.7 Drowsy trips (descriptive)
 
-| protocol | macro-F1 | balanced acc. | ROC-AUC |
-|---|---|---|---|
-| Selected model, leave-one-trip-out (**correct**) | 0.791 | 0.788 | 0.856 |
-| **GPS-speed-only** LR (1 feature, leave-one-trip-out) | **0.843** | 0.843 | 0.901 |
-| Leaky random 5-fold over windows (**wrong**) | 0.879 | 0.882 | 0.957 |
-| Selected model, test windows with mean speed > 2 m/s (n = 165, 88 % aggressive) | 0.485 | 0.484 | 0.477 |
-| LR / RF **trained and tested** on moving windows only (2 s) | 0.429 / 0.477 | 0.425 / 0.490 | 0.364 / 0.426 |
+* The outer-fold models call 33 % of the 318 held-out Drowsy windows Aggressive, varying from 9 % (D6) to 78 % (D2) across drivers.
+* This shows that Drowsy is a different construct. A binary model must not be used to judge drowsiness, and no metric is computed.
 
-![Speed confound](figures/speed_confound.png)
+### 17.8 Cross-dataset: Ferreira (2017)
 
-**Explainability.** The mean |SHAP| values of the deployed model put |ω| min (0.108), |a| IQR (0.107), |a| median (0.103), |a| RMS (0.099), |a| mean (0.098) and |j| IQR (0.097) on top. Permutation importance on held-out trips and RF/XGBoost impurity importance agree that **acceleration-magnitude level and spread, jerk spread and rotation magnitude** dominate. In the GUI, per-window contributions (coefficient × standardised value) explain each prediction, e.g. "jerk magnitude spread, jerk RMS level and jerk average pushed this window towards Aggressive".
+* **Within Ferreira:** event-interval features, leave-one-trip-out logistic regression over 69 events, reach macro-F1 0.844, AUC 0.964, aggressive recall 0.873 and non-aggressive recall 0.929. The same features describe manoeuvre intensity in a dataset with a real gyroscope. With only 14 non-aggressive events, this result is fragile.
+* **UAH model applied unchanged** (60 s windows centred on each event): macro-F1 **0.445**, AUC 0.567. Every event is predicted Aggressive, with an almost constant probability (SD 0.05).
+* 83 % of the windows have features outside the UAH training range (median 6 features). Ferreira's urban turns reach yaw-rate p95 ≈ 0.45 rad/s, against ≈ 0.02–0.08 on UAH roads. The RBF-SVM, far from all its training data, falls back to a constant output.
+* **Action taken:** every prediction now reports its share of out-of-range windows, and trips above 25 % carry a prominent "not validated for this kind of driving" warning.
 
-![SHAP](figures/shap_summary.png)
+![ferreira](v2/figures/ferreira_cross_dataset.png)
+
+### 17.9 Independent check (`scripts/independent_check.py`)
+
+A separate script, written without the experiment and analysis modules, re-derives the headline result (`reports/v2/independent_check.json`):
+* **Recomputed metrics:** recomputing from the saved held-out predictions with plain scikit-learn reproduces every reported metric exactly, including the confusion matrix and 26/28 trips.
+* **From-scratch rerun:** a leave-one-driver-out SVM with the final hyperparameters gives macro-F1 0.837 (AUC 0.871). This is consistent with the nested 0.832, and slightly optimistic because those hyperparameters were tuned on all drivers. The script also asserts that no trip is ever on both sides of a split.
+* **Trip-label permutation test:** whole-trip labels were shuffled 20 times and the same evaluation re-run. The null distribution averages macro-F1 0.43 (maximum 0.63) and AUC 0.39 (maximum 0.71). The real model beats every permutation (p ≤ 0.048 with 20 permutations).
+* **No speed input:** the deployed bundle contains no speed or GPS feature.
 
 ## 18. Results and Discussion
 
-1. **Headline performance.** On a trip it has never seen, the selected model labels 10 s windows with macro-F1 0.79 and ROC-AUC 0.86. It finds 86 % of aggressive windows and raises false alarms on 28 % of normal windows.
-2. **Model choice barely matters.** All five algorithms reach 0.77–0.84 on test, with per-fold variation of up to ±0.09. KNN scored highest on test (0.838) but was not selected, because selection uses validation; its two folds differ widely (0.76 vs 0.93). With two folds, differences of a few points between models are not statistically meaningful. Flexible models over-fit (training F1 = 1.0 for KNN and XGBoost).
-3. **Longer windows help.** Validation macro-F1 rises from ~0.84 (2 s) to ~0.90 (10 s), because the labels describe minute-long segments and longer windows average out short fluctuations.
-4. **Leakage inflates results.** Random splitting of overlapping windows raises macro-F1 from 0.79 to 0.88 and AUC from 0.86 to 0.96. Reporting that figure would have been misleading.
-5. **The main finding: the labels encode motion.** A single feature, mean GPS speed, beats every inertial model (0.843). Restricted to windows where the car moves, every model is at chance level (macro-F1 0.47–0.50; AUC ≤ 0.56). Models trained only on moving windows do *worse* than chance (AUC 0.36–0.43). The inertial models therefore learned *moving vs stopped*. On this dataset there is no detectable driving-style signal beyond motion, either because of how the segments were labelled (undocumented) or because one driver and two trips are far too little data.
-6. **Field data.** On the genuine ~2 minutes of three Wawage sessions, the model predicts 0 %, 0 % and 2.9 % aggressive time (risk index 0–3). These windows resemble the labelled Normal class in intensity, but without labels or GPS it is impossible to say whether this reflects calm driving, a stationary car or domain shift.
-7. **What the system legitimately offers:** a robust, tested pipeline from raw phone CSVs to window-level predictions and a time-based summary. Its classifier is valid only for what its labels support: distinguishing intensity patterns that resemble the dataset's aggressive segments. With better labels, the same pipeline can be retrained unchanged (`python -m src.train`).
+1. **The v1 failure was a data problem, not a modelling problem.** It was diagnosed with an explicit audit and fixed by changing the data, not by tuning.
+2. **On unseen drivers, v2 detects instructed aggressive driving**: macro-F1 0.83 at window level and 26/28 at trip level. It is clearly better than speed, a learned threshold rule and the majority class.
+3. **It is not a speed or motion detector**: performance is unchanged with speed equalised and on moving-only windows.
+4. **Driver variability is the main uncertainty.** Per-driver macro-F1 spans 0.70–0.90, and one mild-mannered driver's aggressive trips are missed. Six drivers are too few for confidence intervals that would mean much. The worst driver is the honest lower bound.
+5. **Validity is narrow:** highway and secondary-road driving similar to UAH. The model does not transfer to urban manoeuvre data, and the app says so whenever inputs fall outside the training range.
+6. **Unlabelled field demos:** all three Wawage demo trips are predicted Aggressive (mean P 0.63–0.85). However, 33–100 % of their windows are outside the training range: they are 2-minute urban recordings, and in Driver-6 the first 10 s are the phone being handled (raw acceleration std 2.5 m/s², |ω| 0.41 rad/s). These verdicts are **unreliable and unverifiable**, and the app shows the warning on them.
 
 ## 19. System Architecture
 
 ```
 SmartDrive_AI/
-├── src/                       shared library (one code path for training, CLI and GUI)
+├── src/
 │   ├── config.py              constants: paths, rates, cutoffs, windows, bands
-│   ├── data_loader.py         dataset and upload readers; label alignment check
+│   ├── data_loader.py         UAH / Ferreira / Wawage / Nazirkar readers; uah_to_canonical; upload readers
 │   ├── validation.py          upload validation (errors and warnings)
 │   ├── preprocessing.py       cleaning, stale values, 10 Hz grid, synchronisation
-│   ├── signal_processing.py   gravity, Butterworth, magnitudes, jerk, PSD
+│   ├── signal_processing.py   Butterworth filters, gravity low-pass, PSD (shared)
+│   ├── motion.py              v2 motion signals, 17 features, training range, out-of-range check
 │   ├── windowing.py           sliding windows inside segments
-│   ├── feature_extraction.py  36/110 features, documentation table
-│   ├── train.py               nested group-aware experiments, selection, bundle
-│   ├── evaluate.py            metrics, baselines, figures, explainability
-│   ├── risk.py                time-coverage risk index
-│   └── predict.py             inference API + CLI
-├── app/                       Streamlit dashboard (dashboard.py, components.py, visualizations.py)
-├── models/                    smartdrive_model.joblib + model_card.json
-├── notebooks/                 01–07, executed, generated by scripts/build_notebooks.py
-├── data/{raw,processed,features,demo}/
-├── reports/                   documentation, results CSV/JSON, figures
-├── scripts/                   download, inventory, demo trips, notebook builder
-└── tests/                     76 pytest tests
+│   ├── uah_pipeline.py        UAH trips through the upload path → window dataset
+│   ├── experiment.py          nested leave-one-driver-out grid, selection
+│   ├── analysis_v2.py         baselines, checks, ablation, explainability, Ferreira, final bundle
+│   ├── figures_v2.py          report figures
+│   ├── risk.py                time-coverage risk index (experimental)
+│   ├── predict.py             inference API + CLI (v1 and v2 bundles)
+│   └── train.py, evaluate.py, feature_extraction.py   pipeline v1 (legacy, kept working)
+├── app/                       Streamlit dashboard
+├── models/                    smartdrive_model.joblib (v2) + model_card.json; legacy_nazirkar_model.*
+├── notebooks/                 01–07 (v2, executed); legacy_nazirkar/ (v1)
+├── reports/                   docs; v2/ results + figures; legacy_nazirkar/ (v1 results, audit)
+├── scripts/                   download, audit, notebook builders, presentation, screenshots
+└── tests/                     92 pytest tests
 ```
 
-**Inference flow** (`predict.predict_trip`): validate → `prepare_canonical` → `process_frame` → `make_windows` → `extract_features` (enforcing the bundle's feature order) → `predict_proba` → `summarise_trip` (risk index). The **model bundle** stores the pipeline, feature names, feature set, window and preprocessing configuration, class names, metrics and version. Loading checks all of them.
+**Inference** (`predict.predict_trip`): validate → `prepare_canonical` → `process_grid` (legacy signals plus motion signals) → `make_windows` → `extract_motion_features` (in the bundle's feature order) → `predict_proba` → out-of-range count → `summarise_trip`.
 
-**Risk index** (`src/risk.py`). Each 0.1 s sample takes the mean probability $\bar p(t)$ of the windows covering it:
-$$R = 100\cdot\frac{\sum_t \mathbb{1}[\bar p(t) \ge 0.5]}{\#\{t \text{ covered}\}}.$$
-This counts **time, not windows**, so the overlap is not double-counted. On `trip_1714` the per-window count gives 53.6 versus 55.9 for the time-based index. Bands: Low ≤ 25, Moderate ≤ 50, High ≤ 75, Very High ≤ 100 (presentation choices, not validated safety thresholds).
+The bundle declares `pipeline_version = 2`, the feature set, the window, preprocessing and training configuration, the dataset and licence metadata, the metrics and the training feature range. `load_bundle` validates all of these.
+
+**Risk index (experimental):** each 0.1 s sample takes the mean P(aggressive) of the windows covering it, and R = 100 × time with mean P ≥ 0.5 / analysed time. It counts time, not windows, and was not validated against outcomes.
 
 ## 20. GUI Implementation
 
-Streamlit (`streamlit run app/dashboard.py`), dark navy theme with green (Normal) and amber (Aggressive) accents. All analysis calls `src.predict`.
+Streamlit (`streamlit run app/dashboard.py`), dark theme, validated colour palette (Normal blue, Aggressive orange, reference green).
 
 | Page | Content |
 |---|---|
-| Home | summary cards (held-out F1, speed baseline, moving-only F1), pipeline steps, plain-language meaning of the results |
-| Dataset Explorer | labelled dataset facts, segment timeline, processed signals with label shading, field-data inventory, label vs speed |
-| Upload Trip | demo trips, single CSV or Sensor Record pair; gyroscope-unit and accelerometer-type options; validation metrics, errors and warnings; preprocessing report |
-| Driving Behaviour Analysis | overall prediction, aggressive time share, window probabilities over time (with ground truth for labelled demos), class donut, confidence histogram, **genuine held-out performance** for the labelled trips, per-window explanation, CSV download |
-| Risk Timeline | gauge, formula, time-based timeline, running index, disclaimer |
-| Sensor Analytics | processed signals, before/after filtering, spectra, comparison with training distributions |
-| Model Performance | protocol, model comparison against the speed baseline, metrics table, confusion matrix, window-length effect, validity checks, figures |
-| About | datasets and citations, limitations, model card, reproduction commands |
+| Home | v2 headline numbers (unseen-driver macro-F1, speed-matched score, GPS-only reference), pipeline steps, plain-language meaning |
+| Dataset Explorer | UAH (facts, held-out trip scores), Ferreira, Wawage, Nazirkar audit |
+| Upload Trip | demo trip, UAH trip (local licensed copy), single CSV or Sensor Record pair; validation and preprocessing report; linear-only input refused with explanation |
+| Driving Behaviour Analysis | **validated outputs** (trip verdict, mean probability, windows with out-of-range share, aggressive time), window probabilities, confidence; the genuine held-out result for UAH trips; per-window explanation; CSV download with per-window range flags |
+| Risk Timeline | **experimental** index with formula, gauge and time-based timeline, clearly separated from validated outputs |
+| Sensor Analytics | the five motion signals, before/after filtering, spectra, feature comparison with the UAH training distribution |
+| Model Performance | protocol, six algorithms vs GPS reference, metrics, confusion matrix, window-length effect, validity checks, ablation |
+| About | datasets and licences, limitations (including the failed transfer and phone handling), model card, reproduction |
 
-Labelled demo trips carry an "in-sample" warning; field trips carry a "no labels / domain shift" notice.
+* UAH trips carry an "in-sample" warning that points to the held-out result.
+* Field trips carry a "no labels / domain shift" notice.
+* Short trips and out-of-range trips carry notes or warnings.
 
 ![Home](figures/app/1_home.png)
 ![Behaviour](figures/app/4_behaviour.png)
-![Risk](figures/app/5_risk.png)
+![Performance](figures/app/7_performance.png)
 
 ## 21. Testing
 
-`python -m pytest`: **76 tests, all passing.**
+`python -m pytest`: **92 tests, all passing.** Tests that need the downloaded UAH or Ferreira data, or the trained model, skip themselves when those are absent.
 
 | Area | Examples |
 |---|---|
-| Data loading and timestamps | second-resolution clock spreading, invalid clock, Nazirkar alignment, aliases, embedded headers and counter resets |
-| Edge cases | **empty CSV, header-only, invalid CSV, missing columns, missing timestamps, irregular sampling, too few readings, constant values, non-numeric readings**, non-UTF-8 upload, low sampling rate |
-| Preprocessing | repeat removal, duplicate-timestamp averaging, gap interpolation vs split, stale-value detection, synchronisation by time (not index), session selection, unit conversion, gravity detection |
-| Signal processing | low-pass attenuation, invalid cutoff, gravity recovery, magnitudes, jerk, constant signals |
-| Windows and features | sizes, no window crosses a segment, feature values match formulas, fixed order, orientation invariance, finite on constant input, train/test windows disjoint across trips |
-| Model | missing, **corrupted** and wrong-object model files; bundle contents; output structure; determinism; deg/s input equals rad/s input |
-| Risk | bounds, bands, counts time not windows, empty input |
-| GUI | all 8 pages render (AppTest), guidance without a trip, bad uploads rejected with messages, Sensor Record pair upload, **CLI output == GUI output** (summary and every window probability) |
+| Physics of v2 signals | orientation invariance under 3-D rotation; vertical vibration is not horizontal acceleration; braking pulse retained; yaw rate = rotation about gravity |
+| UAH conversion | \|raw\| = g; ω·ĝ = dyaw/dt; ‖ω‖ = attitude-rate norm |
+| Parity | a UAH trip through the upload path reproduces the training features exactly |
+| Leakage and labels | windows never span two trips; one driver per trip; no speed feature; Drowsy windows unlabelled; UAH inventory 17/11/12; Ferreira 69/55/14 |
+| Model bundle | v2 bundle declared and loadable; legacy bundle still loads; corrupted or wrong files rejected |
+| Uploads | empty, header-only, invalid, missing columns or timestamps, irregular, too short, constant, non-numeric, non-UTF-8; linear-only refused with "gravity" explanation, also as a clean CLI message |
+| Preprocessing and signal processing (v1 tests kept) | repeats, duplicate timestamps, gaps, stale values, synchronisation by time, filters |
+| Risk | bounds, bands, counts time not windows |
+| GUI | all 8 pages render; guidance without a trip; UAH trip analysis; Sensor Record pair; **CLI output == GUI output** |
 
-Integration tests that need the downloaded data or the trained model skip themselves when those files are absent. Unit tests use small synthetic fixtures, which are clearly marked as test fixtures and never presented as driving data.
+The running app was also checked in a browser (`scripts/screenshot_app.js`), with no page errors or exceptions on any page.
 
 ## 22. Limitations
 
-1. **Data scale:** one driver, one phone, one car, two trips, 17 labelled segments. The 259 windows are not independent. Results describe this dataset only.
-2. **Label validity:** the labelling procedure is undocumented, and the labels coincide with moving vs stationary. The classifier does **not** demonstrably detect driving style.
-3. **Two outer folds:** test estimates are noisy (per-fold macro-F1 varies by up to ±0.09), and no confidence intervals can be estimated meaningfully.
-4. **No driver-independent evaluation** is possible.
-5. **Binary scope:** there is no Risky or Drowsy class.
-6. **Field data:** no labels, mostly stale values, different phone and mount, so its predictions are unverifiable.
-7. **Risk index:** an experimental summary of predictions, uncalibrated, and **not** an accident probability.
-8. **Upload assumptions:** the accelerometer and gyroscope must share a time base; the sampling rate must be at least ~8 Hz.
+1. **Six drivers**, one phone model and app, two routes in one country. The per-driver spread (0.70–0.90) dominates the uncertainty.
+2. **Trip-level labels:** calm stretches of aggressive trips are labelled aggressive. This caps window accuracy and produces most false negatives.
+3. **Reconstructed rotation rates** for UAH (from attitude), whereas uploads use a real gyroscope. This contributes to domain shift.
+4. **60 s window at the grid boundary**, so a longer window might score higher. It was not tested, to avoid selecting on test results.
+5. **No transfer to urban manoeuvre data** (Ferreira). Validity is limited to similar highway and secondary-road driving.
+6. **Gravity estimate trade-offs:** about 27 % of a short braking peak is lost, and estimates need 10–20 s to settle after the phone is moved. Phone handling produces out-of-range windows (flagged).
+7. **Drowsiness** is not modelled.
+8. **Risk index:** experimental and uncalibrated; not an accident probability.
+9. **Unlabelled demo trips** are too short and out of range, so their verdicts are unreliable (flagged).
 
 ## 23. Future Scope
 
-* Obtain a multi-driver dataset with instructed, trip-level behaviours (e.g. UAH-DriveSet). The pipeline retrains unchanged, and leave-one-driver-out evaluation becomes possible.
-* Collect a controlled dataset: several drivers and phones, labelled manoeuvres while moving, documented protocol, plus moving-only evaluation as standard.
-* Event-level labels (harsh braking, acceleration, cornering) aligned to GPS-verified manoeuvres.
-* Orientation normalisation (projecting onto vehicle axes using gravity and the heading) to enable axis-specific features across phones.
-* Sequence models (1-D CNN/LSTM) once the data supports them.
-* Calibrated probabilities and uncertainty, and risk-index thresholds grounded in outcome data.
-* On-device inference in a mobile app.
+* More drivers, phones and road types (urban), with a documented protocol and both trip-level and manoeuvre-level labels.
+* Real gyroscope data for training, removing the reconstructed-rate mismatch.
+* Domain adaptation or per-driver calibration (D1's mild style); uncertainty estimates per prediction.
+* Phone-handling detection, so that handling periods are excluded rather than only flagged.
+* A separate drowsiness model, trained on its own labels.
+* Sequence models (1-D CNN/LSTM) once the data supports them; calibrated, outcome-validated risk scores.
 
 ## 24. Conclusion
 
-SmartDrive AI delivers a complete, modular and tested system: verified data acquisition, robust cleaning (including the discovery of stale sensor values in the field data), synchronisation, signal processing, documented features, five tuned algorithms under nested group-aware evaluation, explainability, a serialised model, a CLI and an eight-page dashboard whose predictions match the CLI exactly.
+SmartDrive AI went from a model that only looked right to one that is defensible. The audit showed that v1's labels encoded whether the car was moving. v2 retrains on a multi-driver dataset with genuine style labels, uses physically meaningful, orientation-invariant features processed by the same code as user uploads, and evaluates on drivers the model never saw.
 
-On held-out trips the selected model achieves macro-F1 0.79. Our validity checks show that this performance comes from detecting whether the vehicle is moving, which a GPS-speed rule does even better, and not from recognising aggressive driving style. Reporting this, rather than the 0.88 a leaky split would give, is the project's most important methodological result. The engineering is ready for a better-labelled dataset.
+The result is macro-F1 0.83 at window level and 26/28 correct trips. It clearly beats speed and rule baselines, survives speed matching, and is explained by plausible, non-causal associations. The project also reports the model's limits: one driver whose aggressive driving is mostly missed, no transfer to urban manoeuvre data, and unreliable verdicts on short out-of-range recordings. The dashboard displays these limits next to every prediction.
 
 ## 25. References
 
@@ -411,7 +472,7 @@ On held-out trips the selected model achieves macro-F1 0.79. Our validity checks
 5. Johnson, D. A., & Trivedi, M. M. (2011). Driving style recognition using a smartphone as a sensor platform. *14th International IEEE Conference on Intelligent Transportation Systems (ITSC)*, 1609–1615.
 6. Eren, H., Makinist, S., Akin, E., & Yilmaz, A. (2012). Estimating driving behavior by a smartphone. *IEEE Intelligent Vehicles Symposium*, 234–239.
 7. Castignani, G., Derrmann, T., Frank, R., & Engel, T. (2015). Driver behavior profiling using smartphones: A low-cost platform for driver monitoring. *IEEE Intelligent Transportation Systems Magazine*, 7(1), 91–102.
-8. Ferreira Júnior, J., Carvalho, E., Ferreira, B. V., de Souza, C., Suhara, Y., Pentland, A., & Pessin, G. (2017). Driver behavior profiling: An investigation with different smartphone sensors and machine learning. *PLoS ONE*, 12(4), e0174959.
+8. Ferreira Júnior, J., Carvalho, E., Ferreira, B. V., de Souza, C., Suhara, Y., Pentland, A., & Pessin, G. (2017). Driver behavior profiling: An investigation with different smartphone sensors and machine learning. *PLoS ONE*, 12(4), e0174959. https://doi.org/10.1371/journal.pone.0174959
 9. Kwapisz, J. R., Weiss, G. M., & Moore, S. A. (2011). Activity recognition using cell phone accelerometers. *ACM SIGKDD Explorations Newsletter*, 12(2), 74–82.
 10. Kaufman, S., Rosset, S., Perlich, C., & Stitelman, O. (2012). Leakage in data mining: Formulation, detection, and avoidance. *ACM Transactions on Knowledge Discovery from Data*, 6(4), 15.
 11. Saeb, S., Lonini, L., Jayaraman, A., Mohr, D. C., & Kording, K. P. (2017). The need to approximate the use-case in clinical machine learning. *GigaScience*, 6(5), 1–9.
@@ -429,4 +490,4 @@ On held-out trips the selected model achieves macro-F1 0.79. Our validity checks
 23. World Health Organization (2023). *Global status report on road safety 2023*. Geneva: WHO.
 
 ---
-*All numerical results in this report come from `reports/model_results.csv`, `reports/model_results_by_fold.csv`, `reports/analysis_results.json`, `reports/lowpass_cutoff_experiment.csv` and `reports/feature_selection_experiment.csv`, produced by the code in this repository. Literature is summarised qualitatively. Readers should consult the original works before relying on details of their methods.*
+*All numerical results in this report come from `reports/v2/model_results.csv`, `reports/v2/model_results_by_fold.csv`, `reports/v2/analysis_results.json`, `reports/legacy_nazirkar/nazirkar_audit.json` and the executed notebooks, all produced by the code in this repository. Literature is summarised qualitatively. Readers should consult the original works before relying on details of their methods.*
