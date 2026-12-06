@@ -54,21 +54,24 @@ h1, h2, h3, h4 {{ font-family: var(--head) !important; letter-spacing: -.01em; }
 
 /* ---------- sidebar navigation ---------- */
 [data-testid="stSidebar"] {{ background: linear-gradient(180deg, #08101F 0%, #060B16 100%); border-right: 1px solid {BORDER}; }}
+/* Radio options as nav items and pills. Streamlit's markup differs between versions
+   (label[data-baseweb="radio"] up to ~1.5x, data-testid="stRadioOption" later), so both are styled,
+   and only the parts holding no text (the radio circle) are hidden: never the label itself. */
 [data-testid="stSidebar"] [role="radiogroup"] {{ gap: 2px; }}
 [data-testid="stSidebar"] [role="radiogroup"] > * {{ width: 100%; margin: 0 !important; }}
-[data-testid="stSidebar"] [data-testid="stRadioOption"] {{ padding: 7px 12px; border-radius: 10px; margin: 0; width: 100%; display: flex; min-height: 0;
-  border: 1px solid transparent; transition: background .15s, border-color .15s; }}
-[data-testid="stRadioOption"] > div > div:first-child:not([data-testid]) {{ display: none; }}
-[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover {{ background: rgba(34,211,238,.06); }}
-[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] {{ background: linear-gradient(90deg, rgba(34,211,238,.16), rgba(34,211,238,.02));
+[data-testid="stSidebar"] [data-testid="stRadioOption"], [data-testid="stSidebar"] label[data-baseweb="radio"] {{ padding: 7px 12px; border-radius: 10px; margin: 0; width: 100%; display: flex; align-items: center;
+  min-height: 0; border: 1px solid transparent; transition: background .15s, border-color .15s; }}
+[data-testid="stRadioOption"] div:not([data-testid]):not(:has(p, span, input, [data-testid])), label[data-baseweb="radio"] div:not([data-testid]):not(:has(p, span, input, [data-testid])) {{ display: none; }}
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover, [data-testid="stSidebar"] label[data-baseweb="radio"]:hover {{ background: rgba(34,211,238,.06); }}
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"], [data-testid="stSidebar"] label[data-baseweb="radio"]:has(input:checked) {{ background: linear-gradient(90deg, rgba(34,211,238,.16), rgba(34,211,238,.02));
   border-color: rgba(34,211,238,.35); box-shadow: inset 3px 0 0 {CYAN}; }}
-[data-testid="stSidebar"] [data-testid="stRadioOption"] p {{ font-size: .92rem; font-weight: 500; color: {MUTED}; }}
-[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] p {{ color: {TEXT}; }}
-[data-testid="stMain"] [data-testid="stRadioOption"] {{ padding: 6px 14px; border-radius: 99px; border: 1px solid {BORDER};
+[data-testid="stSidebar"] [data-testid="stRadioOption"] p, [data-testid="stSidebar"] label[data-baseweb="radio"] p {{ font-size: .92rem; font-weight: 500; color: {MUTED} !important; visibility: visible; display: block; }}
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] p, [data-testid="stSidebar"] label[data-baseweb="radio"]:has(input:checked) p {{ color: {TEXT} !important; }}
+[data-testid="stMain"] [data-testid="stRadioOption"], [data-testid="stMain"] label[data-baseweb="radio"] {{ padding: 6px 14px; border-radius: 99px; border: 1px solid {BORDER};
   background: {PANEL}; margin-right: 6px; transition: border-color .15s, background .15s; }}
-[data-testid="stMain"] [data-testid="stRadioOption"]:hover {{ border-color: #2A3D62; }}
-[data-testid="stMain"] [data-testid="stRadioOption"][data-selected="true"] {{ border-color: {CYAN}; background: rgba(34,211,238,.12); }}
-[data-testid="stMain"] [data-testid="stRadioOption"][data-selected="true"] p {{ color: {CYAN}; font-weight: 600; }}
+[data-testid="stMain"] [data-testid="stRadioOption"]:hover, [data-testid="stMain"] label[data-baseweb="radio"]:hover {{ border-color: #2A3D62; }}
+[data-testid="stMain"] [data-testid="stRadioOption"][data-selected="true"], [data-testid="stMain"] label[data-baseweb="radio"]:has(input:checked) {{ border-color: {CYAN}; background: rgba(34,211,238,.12); }}
+[data-testid="stMain"] [data-testid="stRadioOption"][data-selected="true"] p, [data-testid="stMain"] label[data-baseweb="radio"]:has(input:checked) p {{ color: {CYAN} !important; font-weight: 600; }}
 
 /* ---------- widgets ---------- */
 [data-testid="stBaseButton-primary"] {{ background: linear-gradient(135deg, #06B6D4, #3B82F6); border: 0; color: #031018;
