@@ -1,0 +1,6 @@
+feature_set,model,macro_f1,balanced_accuracy,accuracy
+vehicle_frame,LogisticRegression,0.9123,0.9144,0.9112
+vehicle_frame,SVM-RBF,0.9136,0.9105,0.9112
+vehicle_frame,RandomForest,0.935,0.9344,0.9349
+vehicle_frame,kNN,0.8883,0.8854,0.8876
+vehicle_frame,Majority class,0.0224,0.0542,0.0651

@@ -541,12 +541,52 @@ def page_performance() -> None:
                 "test_recall_aggressive": "Recall (Agg)", "test_recall_normal": "Recall (Norm)", "test_macro_f1": "Test macro-F1",
                 "test_balanced_accuracy": "Balanced acc.", "test_roc_auc": "ROC-AUC", "test_macro_f1_driver_min": "Worst driver F1"}
         st.dataframe(tbl[list(cols)].rename(columns=cols).round(3), hide_index=True, width="stretch")
+    event_experiment_section()
+
+
+def event_experiment_section() -> None:
+    """Separate experiment on a different task and dataset: shown apart from the deployed model's results."""
+    ev = ui.event_results()
+    th.section("Separate experiment · driving-event classification", "Zenodo Driving Events Dataset · 7 classes · not the deployed model",
+               th.tag("heldout", "Held-out trips · separate task"))
+    if not ev:
+        th.empty_state("Event results missing", "Run <code>python -m src.event_experiment</code> after downloading the dataset "
+                       "(<code>scripts/download_dataset.py --dataset zenodo_events</code>).", "chart")
+        return
+    m, pt, cx = ev["main"]["pooled"], ev["permutation_test"], ev.get("cross_dataset_ferreira", {})
+    th.kpi_row([th.kpi("Macro-F1 · 7 classes", f"{m['macro_f1']:.3f}", "nested leave-one-trip-out · 169 events", th.CYAN, fill=m["macro_f1"]),
+                th.kpi("Balanced accuracy", f"{m['balanced_accuracy']:.3f}", "", th.TEXT, fill=m["balanced_accuracy"]),
+                th.kpi("Permutation null (max)", f"{pt['null_max']:.3f}", f"labels shuffled within trip · p = {pt['p_value']:.3f}", th.REFERENCE),
+                th.kpi("Majority class", f"{ev['majority_baseline']['macro_f1']:.3f}", "", th.FAINT),
+                th.kpi("Ferreira transfer", f"{_num(cx, 'zenodo_to_ferreira', 'test', 'macro_f1'):.3f}",
+                       "same 7 classes · not compatible", th.ALERT)])
+    l, r = st.columns([1.15, 1])
+    with l:
+        p = ui.event_figure("confusion_matrix.png")
+        if p:
+            st.image(str(p), width="stretch")
+    with r:
+        p = ui.event_figure("validity_checks.png")
+        if p:
+            st.image(str(p), width="stretch")
+        for txt, c in [("One driver, one car, one phone, three trips: this measures generalisation to <b>a new trip of the same driver</b>, "
+                        "not to new drivers or vehicles.", th.AGGRESSIVE),
+                       ("Each event is classified from its <b>annotated interval</b>. A deployed system would first have to find events; "
+                        "that step is not evaluated here.", th.AGGRESSIVE),
+                       (f"Trip-mixed folds report {ev['trip_mixed_stratified_5fold']['pooled']['macro_f1']:.2f}; every number above keeps "
+                        "trips apart.", th.ALERT)]:
+            th.note(txt, c, "•")
+    with st.expander("Per-class and per-trip results"):
+        st.dataframe(pd.DataFrame(m["per_class"]).T.round(3), width="stretch")
+        st.dataframe(pd.DataFrame(ev["main"]["folds"])[["held_out", "n_test", "selected", "macro_f1", "balanced_accuracy"]].round(3),
+                     hide_index=True, width="stretch")
 
 
 # ================================================================================ Dataset explorer
 def page_dataset() -> None:
-    th.page_header("Data", "Dataset Explorer", "Four datasets, verified from the files, never pooled.")
+    th.page_header("Data", "Dataset Explorer", "Five datasets, verified from the files, never pooled.")
     a = ui.analysis_results()
+    ev = ui.event_results()
     fx = a.get("ferreira_within_dataset", {})
     cards = [
         ("UAH-DriveSet", "Romera et al. 2016 · IEEE ITSC", "Training + test", th.CYAN,
@@ -555,10 +595,12 @@ def page_dataset() -> None:
          [(str(int(_num(fx, "n_events", default=69))), "manoeuvres"), ("2", "drivers"), ("~51 Hz", "Android")], "No licence · analysed locally"),
         ("Wawage 2022", "Mendeley Data · CC BY 4.0", "Demos only", th.NORMAL, [("0", "labels"), ("3", "demo trips"), ("rad/s", "gyro")],
          "Unlabelled field data"),
+        ("Zenodo events 2022", "Escottá & Beccaro · CC BY 4.0", "Separate event study", th.REFERENCE,
+         [("169", "events"), ("7", "classes"), ("3", "trips · 1 driver")], "Not compatible with Ferreira"),
         ("Nazirkar 2021", "Mendeley Data · CC BY 4.0", "v1 · retired", th.FAINT, [("1", "driver"), ("2", "trips"), ("72 %", "Normal stationary")],
          "Labels encode motion (audit)"),
     ]
-    cols = st.columns(4)
+    cols = st.columns(5)
     for c, (name, cite, role, color, stats, lic) in zip(cols, cards):
         c.markdown(f'<div class="sd-ds" style="--c:{color}"><span class="sd-tag" style="color:{color};background:{color}1f;'
                    f'border:1px solid {color}55">{role}</span><h4>{name}</h4><div class="cite">{cite}</div><div class="stats">'
@@ -602,7 +644,7 @@ def page_dataset() -> None:
         if inv is not None and len(inv):
             st.caption("Wawage recordings: repeated rows and genuine (non-frozen) seconds")
             _chart(viz.quality_bars(inv))
-    tabs = st.tabs(["UAH trips", "Ferreira 2017", "Nazirkar audit (v1)"])
+    tabs = st.tabs(["UAH trips", "Ferreira 2017", "Zenodo events", "Nazirkar audit (v1)"])
     with tabs[0]:
         tl = ui.trip_level_table()
         if tl is not None:
@@ -617,6 +659,8 @@ def page_dataset() -> None:
         if p:
             st.image(str(p), width=760)
     with tabs[2]:
+        zenodo_tab(ev)
+    with tabs[3]:
         leg = ui.legacy_results()
         au, la = leg.get("nazirkar_audit", {}), leg.get("analysis_results", {})
         pl = au.get("per_label", {})
@@ -628,6 +672,43 @@ def page_dataset() -> None:
         if seg is not None:
             _chart(viz.speed_vs_label(seg))
         st.caption("The v1 labels encode moving vs stopped, which is why pipeline v2 moved to UAH-DriveSet.")
+        rc = leg.get("nazirkar_recheck", {})
+        if rc:
+            ok = rc.get("user_copy_identical_to_mendeley") and all(v for v in rc.get("matches_stored_audit", {}).values() if isinstance(v, bool))
+            th.note(f"<b>Re-check of the copy in <code>data/raw/nazirkar</code>:</b> {rc['conclusion']} "
+                    f"Rows {rc['recomputed']['rows_per_label']['Normal']:,} Normal / {rc['recomputed']['rows_per_label']['Aggressive']:,} Aggressive; "
+                    f"the rule \"speed > 1 m/s ⇒ Aggressive\" is right for "
+                    f"{100 * rc['recomputed']['rule_speed_gt_1mps_is_aggressive_row_accuracy']:.1f} % of rows.", th.OK if ok else th.ALERT,
+                    "✓" if ok else "!")
+
+
+def zenodo_tab(ev: dict) -> None:
+    if not ev:
+        th.empty_state("Zenodo results missing", "Run <code>python -m src.event_experiment</code>.", "chart")
+        return
+    d = ev["dataset"]
+    st.markdown("Escottá & Beccaro (2022), doi:10.5281/zenodo.6570972, CC BY 4.0. One driver annotated 169 manoeuvres by voice "
+                "during three trips (VW Fox, Redmi Note 8 Pro fixed to the panel). It has **linear acceleration only**, so the "
+                "gravity-based projection of the deployed pipeline cannot be applied; the phone axes were identified from the data "
+                "(x forward, y left, z up). The `timesync` column is already applied in the annotations.")
+    l, r = st.columns([1, 1.25])
+    with l:
+        p = ui.event_figure("class_by_trip.png")
+        if p:
+            st.image(str(p), width="stretch")
+    with r:
+        lp = pd.DataFrame(ev["label_plausibility"])
+        th.section("Label plausibility", "physics check of each annotation", th.tag("data"))
+        st.dataframe(lp[["class_name", "rule", "n", "consistent", "inconsistent_ids"]], hide_index=True, width="stretch")
+        st.caption(f"MD5 of all {len(d['md5_verified'])} files verified against Zenodo: {all(d['md5_verified'].values())}.")
+    cx = ev.get("cross_dataset_ferreira", {})
+    if "decision" in cx:
+        th.section("Compatibility with Ferreira 2017", "same 7-class taxonomy · criterion fixed before the analysis")
+        p = ui.event_figure("cross_dataset_compatibility.png")
+        if p:
+            st.image(str(p), width="stretch")
+        th.note(f"<b>{cx['decision']}.</b> Non-aggressive events look alike in both datasets, but the aggressive manoeuvres "
+                "differ in intensity and annotated duration, so a dataset classifier separates them almost perfectly.", th.ALERT, "!")
 
 
 # ================================================================================ About
@@ -651,7 +732,9 @@ def page_about() -> None:
             "UAH-DriveSet.* IEEE ITSC, 387–392. **Training and evaluation.**\n"
             "2. Ferreira Júnior, J. et al. (2017). *Driver behavior profiling.* PLoS ONE 12(4): e0174959. **Cross-dataset test.**\n"
             f"3. Wawage, P. & Deshpande, Y. (2022). *{config.FIELD_DATASET['name']}*. doi:{config.FIELD_DATASET['doi']}. **Demos.**\n"
-            f"4. Nazirkar, S. (2021). *{config.LABELLED_DATASET['name']}*. doi:{config.LABELLED_DATASET['doi']}. **v1, retired.**")
+            f"4. Nazirkar, S. (2021). *{config.LABELLED_DATASET['name']}*. doi:{config.LABELLED_DATASET['doi']}. **v1, retired.**\n"
+            "5. Escottá, Á. T. & Beccaro, W. (2022). *Driving Events Dataset.* Zenodo. doi:10.5281/zenodo.6570972. "
+            "**Separate 7-class event experiment.**")
         th.section("Reproduce")
         st.code("pip install -r requirements.txt\npython scripts/download_dataset.py --dataset uah --accept-uah-licence\n"
                 "python -m src.experiment && python -m src.analysis_v2\npython -m pytest\nstreamlit run app/dashboard.py", language="bash")

@@ -8,7 +8,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
-NAZIRKAR_DIR = RAW_DIR / "nazirkar_2021"          # labelled dataset (training)
+# Nazirkar 2021 (v1 only). Canonical download folder first; data/raw/nazirkar is a user-supplied copy,
+# verified byte-identical (SHA-256) to the Mendeley files by scripts/recheck_nazirkar.py.
+NAZIRKAR_CANONICAL_DIR = RAW_DIR / "nazirkar_2021"
+NAZIRKAR_USER_COPY_DIR = RAW_DIR / "nazirkar"
+NAZIRKAR_DIR = next((p for p in (NAZIRKAR_CANONICAL_DIR, NAZIRKAR_USER_COPY_DIR) if (p / "3_FinalDatasetCsv.csv").exists()),
+                    NAZIRKAR_CANONICAL_DIR)
+ZENODO_EVENTS_DIR = RAW_DIR / "driving_events_zenodo"     # Escotta & Beccaro 2022 (separate event experiment)
 WAWAGE_DIR = RAW_DIR / "extracted"                # unlabelled field dataset
 PROCESSED_DIR = DATA_DIR / "processed"
 FEATURES_DIR = DATA_DIR / "features"
@@ -20,6 +26,7 @@ MODEL_BUNDLE_PATH = MODELS_DIR / "smartdrive_model.joblib"      # deployed model
 MODEL_CARD_PATH = MODELS_DIR / "model_card.json"
 V2_REPORTS_DIR = REPORTS_DIR / "v2"                             # pipeline v2 results (UAH-DriveSet)
 V2_FIGURES_DIR = V2_REPORTS_DIR / "figures"
+EVENTS_REPORTS_DIR = REPORTS_DIR / "zenodo_events"               # separate 7-class event experiment
 # Pipeline v1 (Nazirkar 2021): kept to reproduce the audit that motivated v2; not deployed.
 LEGACY_REPORTS_DIR = REPORTS_DIR / "legacy_nazirkar"
 LEGACY_FIGURES_DIR = LEGACY_REPORTS_DIR / "figures"

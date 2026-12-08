@@ -21,3 +21,8 @@ data/raw/_ferreira_repo/
 
 # derived per-window UAH feature vectors (regenerable; UAH data may not be redistributed)
 reports/v2/shap_features.parquet
+
+# Zenodo Driving Events and the user-supplied Nazirkar copy: raw data is never committed
+data/raw/driving_events_zenodo/
+data/raw/nazirkar/
+.playwright-mcp/

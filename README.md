@@ -46,7 +46,8 @@ v1 is archived with its audit (`reports/legacy_nazirkar/`, `notebooks/legacy_naz
 | Training + leave-one-driver-out test | Romera, E., Bergasa, L. M., Arroyo, R. (2016). *Need data for driver behaviour analysis? Presenting the public UAH-DriveSet.* IEEE ITSC, 387–392. 6 drivers, 40 trips; Normal 17 / Aggressive 11 used, **Drowsy 12 excluded (never relabelled)** | Non-commercial research/teaching; **no redistribution**: not in this repository |
 | Separate event study + cross-dataset test | Ferreira Júnior, J. et al. (2017). *Driver behavior profiling: An investigation with different smartphone sensors and machine learning.* PLoS ONE 12(4): e0174959. 69 labelled manoeuvres | No licence file: analysed locally, not redistributed |
 | Unlabelled demo trips | Wawage, P. & Deshpande, Y. (2022). *Driver Behavior Detection Using Smartphone – Dataset*, v2. Mendeley Data. doi:10.17632/9vr83n7z5j.2 | CC BY 4.0 (derived demos in `data/demo/`) |
-| v1 only (audited, retired) | Nazirkar, S. (2021). Mendeley Data. doi:10.17632/5stn873wft.1 | CC BY 4.0 |
+| Separate 7-class event experiment (leave-one-trip-out) | Escottá, Á. T. & Beccaro, W. (2022). *Driving Events Dataset.* Zenodo. doi:10.5281/zenodo.6570972. 1 driver, 3 trips, 169 manoeuvres; **not compatible with Ferreira** (tested), kept separate | CC BY 4.0 (raw files not committed) |
+| v1 only (audited, retired) | Nazirkar, S. (2021). Mendeley Data. doi:10.17632/5stn873wft.1. A user-supplied copy was re-checked: byte-identical, same leakage | CC BY 4.0 |
 
 The datasets are **never pooled**, because their labels mean different things. See `reports/dataset_documentation.md`.
 
@@ -164,18 +165,20 @@ Each window also reports how many features lie outside the training range. If mo
 src/        config, data_loader (incl. UAH → upload-format conversion), validation, preprocessing,
             signal_processing, motion (v2 signals + features), windowing, uah_pipeline, experiment
             (nested LODO grid), analysis_v2 (checks, ablation, explainability, Ferreira, final model),
-            figures_v2, risk, predict (CLI); train/evaluate/feature_extraction are the v1 pipeline
+            figures_v2, risk, predict (CLI); zenodo_events + event_experiment + figures_events (separate
+            7-class event study); train/evaluate/feature_extraction are the v1 pipeline
 app/        Streamlit dashboard: dashboard.py, components.py, visualizations.py
 models/     smartdrive_model.joblib + model_card.json (v2); legacy_nazirkar_model.* (v1, archived)
 notebooks/  01_data_understanding … 07_model_evaluation (v2, executed); legacy_nazirkar/ (v1)
 data/       raw/ (not committed), demo/ (Wawage demos, attributed)
 reports/    final_report.md, methodology.md, dataset_documentation.md, dataset_feasibility_report.md,
-            v2/ (results, figures), legacy_nazirkar/ (v1 audit), figures/app/ (screenshots),
+            v2/ (results, figures), zenodo_events/ (event experiment), legacy_nazirkar/ (v1 audit + re-check),
+            figures/app/ (screenshots),
             presentation/ (slides, outline, pitch, viva Q&A)
 scripts/    download_dataset, build_notebooks, build_presentation, export_slides_outline, independent_check,
-            make_demo_trips, audit_nazirkar, screenshot_app.js, build_inventory, build_notebooks_legacy
-tests/      92 pytest tests (data, preprocessing, motion signals, UAH conversion, model bundle,
-            out-of-range flag, GUI, CLI == GUI, training == upload path)
+            make_demo_trips, audit_nazirkar, recheck_nazirkar, screenshot_app.js, build_inventory, build_notebooks_legacy
+tests/      108 pytest tests (data, preprocessing, motion signals, UAH conversion, model bundle,
+            out-of-range flag, GUI, CLI == GUI, training == upload path, Zenodo events, Nazirkar re-check)
 ```
 
 ## Documentation

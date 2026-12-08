@@ -215,9 +215,25 @@ python -m src.experiment                # 24-configuration nested LODO grid  -> 
 python -m src.analysis_v2               # baselines, checks, ablation, explainability, Ferreira, final model
 python -m src.figures_v2                # reports/v2/figures/
 python scripts/independent_check.py     # re-derives the headline result + permutation test
+python scripts/download_dataset.py --dataset zenodo_events             # Zenodo Driving Events (CC BY 4.0, MD5-checked)
+python -m src.event_experiment && python -m src.figures_events        # separate 7-class event experiment (§16)
+python scripts/recheck_nazirkar.py      # re-check of a user-supplied Nazirkar copy against the audit
 python scripts/build_notebooks.py       # notebooks 01-07 (executed)
 python scripts/build_presentation.py && python scripts/export_slides_outline.py
 python -m pytest                        # test suite
 streamlit run app/dashboard.py
 node scripts/screenshot_app.js          # app screenshots (app running on port 8599)
 ```
+
+## 16. Separate experiment: 7-class driving events (Zenodo Driving Events Dataset)
+
+A different task on a different dataset, kept apart from the deployed model (`models/smartdrive_model.joblib` is neither read nor written). Code: `src/zenodo_events.py`, `src/event_experiment.py`, `src/figures_events.py`; outputs: `reports/zenodo_events/`.
+
+* **Data and synchronisation.** Three trips of one driver (169 annotated events, 7 classes; dataset documentation §5). The linear-acceleration and gyroscope streams (400 Hz, separate timestamps) are each low-pass filtered at 2 Hz and interpolated onto one 25 Hz grid. Events are cut by their annotated `[start, end]`; `timesync` is already applied (checked by a lag scan).
+* **Frame.** Only linear acceleration exists, so v2's gravity projection is impossible. Label-free axis identification shows the phone frame is the vehicle frame (x forward, y left, z up). This holds for this fixed mount only.
+* **Features (fixed a priori, 28):** per event, mean/SD/min/max of yaw rate, longitudinal and lateral acceleration; first-half and second-half means of yaw rate and lateral acceleration (left/right lane-change shape); heading change (∫yaw); mean/max |ω|; mean/SD/max horizontal acceleration; max and RMS horizontal jerk; max |longitudinal| and |lateral| jerk; SD and max |vertical| acceleration. The annotated duration is **excluded** (a deployed detector would not know it) and tested only as an ablation.
+* **Protocol.** Nested leave-one-trip-out. Outer: each trip held out once. Inner: leave-one-trip-out over the two training trips selects the algorithm (logistic regression C ∈ {0.1, 1, 10}; RBF-SVM C ∈ {1, 10, 100}; random forest 300 trees, depth ∈ {none, 6}, min leaf ∈ {1, 3}; kNN k ∈ {3, 5, 9}) on macro-F1. Balanced class weights come from the training fold. `random_state` 42.
+* **Checks.** Majority class; trip-mixed stratified 5-fold (shows the optimism of mixing trips); 200 label permutations within each trip (keeps each trip's class mix); feature-group ablation; physical label-plausibility rules.
+* **Results.** Macro-F1 **0.913**, balanced accuracy 0.912, accuracy 0.911 (folds: trip 1 0.858, trip 2 0.945, trip 3 0.755; trip 3 is penalised for predicting left turns and braking it does not contain). Per-class F1 0.83 (non-aggressive) to 0.98 (right turn). Majority 0.022; permutation null mean 0.14, max 0.23, p = 0.005; trip-mixed 0.959. Ablation: shared frame-invariant 0.876, accelerometer only 0.865, gyroscope only 0.703, plus duration 0.900. Collapsed afterwards to aggressive vs non-aggressive (no model trained on it): recall 0.965 / 0.846.
+* **Cross-dataset compatibility with Ferreira 2017** (same 7 classes; shared frame-invariant features only, because Ferreira's x/y are East/North). Rule fixed in advance: dataset-classifier AUC ≤ 0.70, transfer within 0.05 of the target's own leave-one-trip-out score in both directions, median per-class |standardised mean difference| ≤ 0.5. **All three fail:** AUC 0.79 (aggressive turns and lane changes 0.99–1.00; non-aggressive 0.32); Zenodo→Ferreira 0.485 vs 0.718 within Ferreira; Ferreira→Zenodo 0.490 vs 0.876 within Zenodo; median per-class |SMD| 1.23, above 0.5 for five of the six aggressive classes (braking 0.46; lane changes 3.7–4.5). Ferreira's lane changes are about twice as intense and a third shorter, so Zenodo's model calls all 9 of them turns. **Decision: no joint training, no pooled results.**
+* **Limits.** One driver, car and phone: the estimate is for a new trip of the same driver and mount, not for new drivers. Events are classified from annotated intervals; detection in a continuous stream is not evaluated. With two trips per inner fold the selected algorithm varies between folds. Random forest's outer score (0.935) is reported but was not chosen from it, which would be selection on test data.

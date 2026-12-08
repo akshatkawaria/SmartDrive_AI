@@ -68,10 +68,22 @@ def analysis_results() -> dict:
 @st.cache_data(show_spinner=False)
 def legacy_results() -> dict:
     out = {}
-    for name in ("analysis_results.json", "nazirkar_audit.json"):
+    for name in ("analysis_results.json", "nazirkar_audit.json", "nazirkar_recheck.json"):
         p = config.LEGACY_REPORTS_DIR / name
         out[name.split(".")[0]] = json.loads(p.read_text()) if p.exists() else {}
     return out
+
+
+@st.cache_data(show_spinner=False)
+def event_results() -> dict:
+    """Separate 7-class driving-event experiment (Zenodo Driving Events Dataset); never the deployed model."""
+    p = config.EVENTS_REPORTS_DIR / "results.json"
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def event_figure(name: str) -> Path | None:
+    p = config.EVENTS_REPORTS_DIR / "figures" / name
+    return p if p.exists() else None
 
 
 @st.cache_data(show_spinner=False)

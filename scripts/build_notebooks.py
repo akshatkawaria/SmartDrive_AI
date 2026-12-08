@@ -277,6 +277,57 @@ display(f.groupby(["driver", "label"]).median().unstack().round(3))
 display(sig.groupby("behaviour")[["a_h", "jerk_h", "yaw_rate", "w_mag"]].agg(lambda v: np.abs(v).mean()).round(4))
 """),
         md("Drowsy trips are a separate behaviour (drifting, delayed corrections). They are **not** relabelled as Aggressive or Normal; how the binary model reacts to them is reported descriptively in notebook 07."),
+
+        md("""
+## 5. Zenodo Driving Events Dataset (separate event study)
+
+Escottá & Beccaro (2022), doi:10.5281/zenodo.6570972, CC BY 4.0: one driver, one car, one phone, three trips, 169 voice-annotated manoeuvres in 7 classes. It is **not** used by the deployed model; its task (classify one annotated manoeuvre) differs from v2's (trip-level behaviour). Module `src/zenodo_events.py`.
+"""),
+        code("""
+from src import zenodo_events as ze
+print("MD5 of every file matches Zenodo:", all(ze.verify_checksums().values()))
+zframes, zevents, zinfo = ze.load_zenodo()
+display(zinfo[["trip", "duration_s", "acc_rate_hz", "gyro_rate_hz", "max_gap_s", "acc_repeated_rows", "timesync", "n_events",
+               "events_overlapping", "min_gap_between_events_s"]].round(3))
+display(zevents.groupby(["class_name", "trip"]).size().unstack(fill_value=0))
+display(zevents.groupby("class_name").duration_s.describe()[["count", "min", "50%", "max"]].round(2))
+"""),
+        md("""
+**Data quality.** Both streams run at 400 Hz on one clock (99.7 % of timestamps shared), with no gap above 15 ms and no frozen stretches. About 10–13 % of linear-acceleration rows repeat the previous value: the fused sensor updates slightly slower than it is logged, which the 2 Hz low-pass and the 25 Hz resampling absorb. Events never overlap (smallest gap 0.65 s). **Class balance** is good overall (21–29 per class) but very uneven by trip: trip 3 has no left turns and no braking, and two thirds of it is lane changes. Two trip-2 labels need normalising (one Portuguese name, six with a trailing space); the integer `target` is used and agrees with every name. The authors' notebook lists per-trip counts that do not match the files (class totals do).
+"""),
+        code("""
+for k, f in zframes.items():
+    print(k, ze.identify_axes(f))
+fig, ax = plt.subplots(figsize=(9, 3))
+for (k, f), c in zip(zframes.items(), [PAL["Normal"], PAL["Aggressive"], PAL["ref"]]):
+    sc = ze.alignment_lag_scan(f, zevents[zevents.trip == k])
+    ax.plot(sc.lag_s, sc.mean_w_mag_in_events, color=c, label=k)
+ax.axvline(0, color="grey", ls=":"); ax.set_xlabel("shift of annotated intervals (s)"); ax.set_ylabel("mean |ω| in events"); ax.legend()
+"""),
+        md("""
+**Synchronisation and frame.** Rotation inside the annotated intervals peaks at a shift of 0 s (−0.25 s for trips 1–2) and halves at ±`timesync`, so `timesync` is already applied in `start`/`end`, as the authors' own extraction code assumes. There is no raw accelerometer, so v2's gravity projection is impossible. Without labels, the data show that the phone frame is the vehicle frame: gyroscope z carries 81–84 % of the rotation variance (yaw), accelerometer z has the least sustained (< 0.5 Hz) acceleration (vertical), and accelerometer y follows the yaw rate (r 0.63–0.71, lateral).
+"""),
+        code("""
+zfeat = ze.extract_event_features(zframes, zevents)
+display(ze.label_plausibility(zfeat))
+display(zfeat.assign(cls=zfeat.target.map(ze.EVENT_CLASSES)).groupby("cls")[["a_lon__mean", "a_lat__mean", "yaw__heading_change", "a_h__max", "w_mag__max"]].median().round(2))
+"""),
+        md("""
+**Label reliability.** Checked against a-priori physical rules, 164 of 169 annotations are consistent: every turn changes heading by more than 20° in its direction (median ±83–92°), lane changes yaw towards their side first and end with almost no net heading change, braking always has negative longitudinal acceleration. Five aggressive accelerations have mean a_lon ≤ 0 over their interval (Z1-16, Z1-59, Z2-05, Z2-14, Z2-21; possibly a gear change or late annotation) and one right lane change fails the rule (Z3-36). They are kept as labelled: no relabelling.
+"""),
+        md("""
+## 6. Nazirkar copy in `data/raw/nazirkar`: re-check
+
+The project owner supplied a copy of Nazirkar (2021). `scripts/recheck_nazirkar.py` compares it with the Mendeley release and recomputes the v1 audit.
+"""),
+        code("""
+rc = json.loads((config.LEGACY_REPORTS_DIR / "nazirkar_recheck.json").read_text())
+print("identical to Mendeley (SHA-256):", rc["user_copy_identical_to_mendeley"])
+print(json.dumps(rc["recomputed"], indent=1)); print(rc["matches_stored_audit"]); print(rc["conclusion"])
+"""),
+        md("""
+**Result.** The copy is byte-identical to the Mendeley files audited in v1, so nothing differs: 5,805 Normal / 8,444 Aggressive rows (40.7 / 59.3 %), 9 Normal and 8 Aggressive segments that strictly alternate, 71.9 % of Normal time stationary, and "speed > 1 m/s ⇒ Aggressive" right for 87.2 % of rows. The stationary-vs-moving leakage is unchanged; the dataset stays retired.
+"""),
     ]
 
 
@@ -555,6 +606,53 @@ display(Image(str(config.V2_FIGURES_DIR / "ferreira_cross_dataset.png")))
 * **Within Ferreira** (2 drivers, 4 trips, 69 manoeuvres), the same motion features separate aggressive from non-aggressive *manoeuvres* well (macro-F1 0.84, AUC 0.96, leave-one-trip-out). The features capture manoeuvre intensity in a second dataset with a real gyroscope. With 14 non-aggressive events this estimate is fragile.
 * **Cross-dataset, the UAH model does not transfer** (macro-F1 0.45, AUC 0.57). It predicts *Aggressive* for every event with an almost constant probability. 83 % of the event windows have features outside the UAH training range: Ferreira is urban driving with tight turns (yaw-rate p95 ≈ 0.45 rad/s vs ≈ 0.02–0.08 on UAH roads) and scripted harsh manoeuvres. An RBF-SVM far from all its training data falls back to a constant output.
 * **Consequences, implemented in the app:** every prediction now reports the share of windows outside the training range, and a trip with more than 25 % of them gets an explicit "not validated for this kind of driving" note. The validated scope is **highway and secondary-road driving similar to UAH-DriveSet**.
+"""),
+        md("""
+## 8. Separate experiment: 7-class driving events (Zenodo)
+
+Not the deployed model, and never pooled with UAH. Unit = one annotated event. **Nested leave-one-trip-out**: each of the 3 trips is held out once; the algorithm (logistic regression, RBF-SVM, random forest, kNN) and its hyper-parameters are chosen by leave-one-trip-out over the 2 remaining trips. Class weights are fitted on the training trips only. `python -m src.event_experiment`.
+"""),
+        code("""
+EV = json.loads((config.EVENTS_REPORTS_DIR / "results.json").read_text())
+m = EV["main"]["pooled"]
+print({k: round(m[k], 3) for k in ["accuracy", "balanced_accuracy", "macro_f1"]})
+display(pd.DataFrame(EV["main"]["folds"])[["held_out", "n_test", "selected", "params", "inner_macro_f1", "macro_f1", "balanced_accuracy"]].round(3))
+display(pd.DataFrame(m["per_class"]).T.round(3))
+display(pd.read_csv(config.EVENTS_REPORTS_DIR / "model_results.csv"))
+print("majority:", round(EV["majority_baseline"]["macro_f1"], 3), "| trip-mixed 5-fold:", round(EV["trip_mixed_stratified_5fold"]["pooled"]["macro_f1"], 3))
+print("ablation:", {k: round(v["macro_f1"], 3) for k, v in EV["feature_set_ablation"].items()})
+print("permutation:", EV["permutation_test"])
+print("collapsed to aggressive vs non-aggressive:", EV["main"]["pooled"]["aggregated_aggressive_vs_non"])
+display(Image(str(config.EVENTS_REPORTS_DIR / "figures" / "confusion_matrix.png")))
+display(Image(str(config.EVENTS_REPORTS_DIR / "figures" / "validity_checks.png")))
+"""),
+        md("""
+**Interpretation.**
+* Held-out trips: **macro-F1 0.913**, balanced accuracy 0.912 (folds 0.86 / 0.94 / 0.76; trip 3 is lower because the model predicts left turns and braking that trip 3 does not contain). Turns, braking and acceleration reach F1 0.89–0.98; the main confusions are non-aggressive vs a turn, and left vs right lane change.
+* Not chance or trip context: shuffling labels within each trip gives at most 0.23 (p = 0.005, 200 permutations); the majority class gives 0.02. Mixing trips across folds would report 0.96, which is optimistic.
+* Sensors: accelerometer-only 0.87, gyroscope-only 0.70, frame-invariant shared set 0.88; the vehicle-frame components add about 0.04. Adding the annotated duration does not help (0.90), so the model does not rely on how long the driver's annotation lasted.
+* **Limits:** one driver, one car, one phone, one city. This estimates generalisation to **a new trip of the same driver and mount**, not to new drivers, cars or phones. Events are classified from their annotated intervals; detecting them in a continuous stream is not evaluated. Inner selection rests on 2 trips, so the chosen algorithm varies between folds (SVM, LR, LR); random forest scored 0.935 on the outer folds, but picking it from that number would be selection on test results.
+"""),
+        md("""
+## 9. Is Zenodo compatible with Ferreira (2017)?
+
+Same 7-class taxonomy, different driver, car, phone, city and annotation method. Ferreira's sensors are in an Earth frame (z up; x/y = East/North), so only frame-invariant features are comparable: yaw rate about the vertical axis, |ω|, horizontal and vertical acceleration magnitude, jerk. The rule was fixed before the analysis.
+"""),
+        code("""
+cx = EV["cross_dataset_ferreira"]
+print(cx["rule"]); print(cx["criteria"], "->", cx["decision"])
+print("Ferreira classes per trip:", cx["ferreira_classes_per_trip"])
+print("domain classifier:", cx["domain_classifier"])
+print("median |SMD| by class:", {k: round(v, 2) for k, v in cx["median_abs_smd_by_class"].items()})
+display(pd.DataFrame(cx["duration_by_class"]).T.round(3))
+print("within:", {k: round(v, 3) for k, v in cx["within"].items() if k != "ferreira_folds"})
+for d in ["zenodo_to_ferreira", "ferreira_to_zenodo"]:
+    t = cx[d]; print(d, t["selected"], "macro-F1", round(t["test"]["macro_f1"], 3), "| outside training range:", round(t["share_test_events_outside_training_range"], 3),
+                     {k: round(v["recall"], 2) for k, v in t["test"]["per_class"].items()})
+display(Image(str(config.EVENTS_REPORTS_DIR / "figures" / "cross_dataset_compatibility.png")))
+"""),
+        md("""
+**Interpretation: not compatible, so the datasets stay separate.** All three criteria fail. Turns themselves match well: median heading change about ±1.45 rad in both datasets, and yaw signs agree. But a dataset classifier separates aggressive turns and lane changes almost perfectly (AUC 0.99–1.00). Ferreira's lane changes are about twice as intense and a third shorter, and Zenodo's annotated intervals are longer in 6 of 7 classes. Non-aggressive events are indistinguishable (AUC 0.32). Transfer halves macro-F1 in both directions (0.49 vs 0.88 and 0.72 within). Zenodo→Ferreira misses every lane change, because Ferreira's would be "turns" by Zenodo's standard. "Aggressive" is calibrated to each driver and protocol, so the shared class names do not mean shared labels. No joint model is trained and no results are pooled. Ferreira's own leave-one-trip-out figure (0.72) is fragile: each of its trips contains only some classes, and left lane changes occur in one trip only.
 """),
         md("""
 ## Summary of what the model can and cannot claim

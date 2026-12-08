@@ -1,0 +1,70 @@
+trip,event_id,target,class_name,predicted_by_zenodo_model
+ferreira_16,F16-00,0,non-aggressive,0
+ferreira_16,F16-01,1,aggr. right turn,1
+ferreira_16,F16-02,0,non-aggressive,2
+ferreira_16,F16-03,1,aggr. right turn,1
+ferreira_16,F16-04,2,aggr. left turn,2
+ferreira_16,F16-05,2,aggr. left turn,2
+ferreira_16,F16-06,0,non-aggressive,0
+ferreira_16,F16-07,2,aggr. left turn,2
+ferreira_16,F16-08,1,aggr. right turn,1
+ferreira_16,F16-09,2,aggr. left turn,2
+ferreira_16,F16-10,1,aggr. right turn,1
+ferreira_16,F16-11,1,aggr. right turn,1
+ferreira_16,F16-12,2,aggr. left turn,2
+ferreira_16,F16-13,3,aggr. right lane change,2
+ferreira_16,F16-14,3,aggr. right lane change,2
+ferreira_16,F16-15,3,aggr. right lane change,1
+ferreira_17,F17-00,3,aggr. right lane change,1
+ferreira_17,F17-01,3,aggr. right lane change,1
+ferreira_17,F17-02,4,aggr. braking,4
+ferreira_17,F17-03,4,aggr. braking,4
+ferreira_17,F17-04,4,aggr. braking,4
+ferreira_17,F17-05,4,aggr. braking,4
+ferreira_17,F17-06,4,aggr. braking,4
+ferreira_17,F17-07,4,aggr. braking,4
+ferreira_17,F17-08,5,aggr. acceleration,0
+ferreira_17,F17-09,5,aggr. acceleration,0
+ferreira_17,F17-10,5,aggr. acceleration,0
+ferreira_17,F17-11,5,aggr. acceleration,4
+ferreira_17,F17-12,5,aggr. acceleration,5
+ferreira_17,F17-13,5,aggr. acceleration,0
+ferreira_20,F20-00,1,aggr. right turn,1
+ferreira_20,F20-01,0,non-aggressive,0
+ferreira_20,F20-02,1,aggr. right turn,1
+ferreira_20,F20-03,1,aggr. right turn,1
+ferreira_20,F20-04,1,aggr. right turn,1
+ferreira_20,F20-05,0,non-aggressive,1
+ferreira_20,F20-06,0,non-aggressive,1
+ferreira_20,F20-07,1,aggr. right turn,1
+ferreira_20,F20-08,1,aggr. right turn,1
+ferreira_20,F20-09,0,non-aggressive,2
+ferreira_20,F20-10,2,aggr. left turn,2
+ferreira_20,F20-11,2,aggr. left turn,2
+ferreira_20,F20-12,2,aggr. left turn,2
+ferreira_20,F20-13,0,non-aggressive,0
+ferreira_20,F20-14,2,aggr. left turn,2
+ferreira_20,F20-15,2,aggr. left turn,2
+ferreira_20,F20-16,2,aggr. left turn,2
+ferreira_21,F21-00,6,aggr. left lane change,2
+ferreira_21,F21-01,0,non-aggressive,0
+ferreira_21,F21-02,0,non-aggressive,0
+ferreira_21,F21-03,6,aggr. left lane change,2
+ferreira_21,F21-04,6,aggr. left lane change,2
+ferreira_21,F21-05,0,non-aggressive,0
+ferreira_21,F21-06,6,aggr. left lane change,2
+ferreira_21,F21-07,0,non-aggressive,0
+ferreira_21,F21-08,4,aggr. braking,4
+ferreira_21,F21-09,4,aggr. braking,4
+ferreira_21,F21-10,4,aggr. braking,4
+ferreira_21,F21-11,4,aggr. braking,4
+ferreira_21,F21-12,4,aggr. braking,4
+ferreira_21,F21-13,4,aggr. braking,4
+ferreira_21,F21-14,5,aggr. acceleration,4
+ferreira_21,F21-15,5,aggr. acceleration,0
+ferreira_21,F21-16,5,aggr. acceleration,4
+ferreira_21,F21-17,5,aggr. acceleration,5
+ferreira_21,F21-18,5,aggr. acceleration,5
+ferreira_21,F21-19,5,aggr. acceleration,4
+ferreira_21,F21-20,0,non-aggressive,6
+ferreira_21,F21-21,0,non-aggressive,6

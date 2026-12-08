@@ -2,16 +2,16 @@
 
 This document describes every dataset SmartDrive AI uses, how each was obtained and verified, and what each can and cannot support. Every figure was measured on the downloaded files (notebooks 01–03, `scripts/audit_nazirkar.py`, `reports/dataset_feasibility_report.md`).
 
-| | **UAH-DriveSet** | **Ferreira et al. 2017** | Wawage & Deshpande 2022 | Nazirkar 2021 |
-|---|---|---|---|---|
-| Role in v2 | **training + leave-one-driver-out test** | separate event study + cross-dataset test | unlabelled demo trips | v1 only, audited, not used by v2 |
-| Labels | trip-level instructed behaviour: NORMAL / AGGRESSIVE / DROWSY | 69 timed manoeuvres (55 aggressive, 14 non-aggressive) | none | segment Normal/Aggressive (encodes motion) |
-| Drivers | 6 (6 cars) | 2 | several | 1 |
-| Sensors | user acceleration + attitude (iPhone), GPS | raw accelerometer + gyroscope, Earth frame (Android) | raw accelerometer + gyroscope | linear acceleration + gyroscope, GPS |
-| Rate | 10 Hz | ~51 Hz | ~50 Hz (mostly stale) | 10 Hz |
-| Licence | non-commercial research/teaching; **no redistribution** | no licence file: analysed locally, **not redistributed** | CC BY 4.0 | CC BY 4.0 |
+| | **UAH-DriveSet** | **Ferreira et al. 2017** | **Zenodo Driving Events 2022** | Wawage & Deshpande 2022 | Nazirkar 2021 |
+|---|---|---|---|---|---|
+| Role | **v2 training + leave-one-driver-out test** | separate event study + cross-dataset test | **separate 7-class event experiment** (leave-one-trip-out) | unlabelled demo trips | v1 only, audited, not used by v2 |
+| Labels | trip-level instructed behaviour: NORMAL / AGGRESSIVE / DROWSY | 69 timed manoeuvres, 7 classes (55 aggressive, 14 non-aggressive) | 169 voice-annotated manoeuvres, same 7 classes | none | segment Normal/Aggressive (encodes motion) |
+| Drivers | 6 (6 cars) | 2 | 1 (1 car, 1 phone) | several | 1 |
+| Sensors | user acceleration + attitude (iPhone), GPS | raw accelerometer + gyroscope, Earth frame (Android) | **linear** acceleration + gyroscope, phone = vehicle frame (Android) | raw accelerometer + gyroscope | linear acceleration + gyroscope, GPS |
+| Rate | 10 Hz | ~51 Hz | 400 Hz | ~50 Hz (mostly stale) | 10 Hz |
+| Licence | non-commercial research/teaching; **no redistribution** | no licence file: analysed locally, **not redistributed** | CC BY 4.0 | CC BY 4.0 | CC BY 4.0 |
 
-**Datasets are never pooled.** Their labels mean different things (whole-trip instructed style, single manoeuvre, motion state), and they differ in phone, frame and rate. Results on each are reported separately.
+**Datasets are never pooled.** Their labels mean different things (whole-trip instructed style, single manoeuvre, motion state), and they differ in phone, frame and rate. Results on each are reported separately. Zenodo and Ferreira share a 7-class taxonomy, so their compatibility was tested explicitly (§5.6). They are **not** compatible, so they are kept separate too.
 
 ---
 
@@ -132,6 +132,15 @@ No missing values; no frozen stretches; 3–4 exact duplicate rows per file; 17�
 
 The rule "speed > 1 m/s ⇒ Aggressive" alone gives 87.2 % row accuracy. Labels strictly alternate within each trip; 71.9 % of Normal time is stationary; at 10 s only 19 moving Normal windows exist (15 from one segment); window speed AUC 0.94 (`reports/legacy_nazirkar/nazirkar_audit.json`). The v1 model was at chance level on moving windows. This is why v2 moved to UAH-DriveSet.
 
+### 3.7 Re-check of the copy in `data/raw/nazirkar` (2026-12-09)
+
+The project owner supplied a copy of the dataset in `data/raw/nazirkar/`; `data/raw/nazirkar_2021/` holds only the Mendeley manifest (its CSVs are git-ignored and were not present). `scripts/recheck_nazirkar.py` → `reports/legacy_nazirkar/nazirkar_recheck.json`:
+
+* **Identical files.** The SHA-256 of all three CSVs equals the Mendeley API manifest (`ed133ae8…`, `c5d6b1a7…`, `47f2065e…`). The user's copy is the audited release, not a different version.
+* **Label distribution, recomputed:** 5,805 Normal / 8,444 Aggressive rows (40.7 / 59.3 %); 9 Normal and 8 Aggressive segments; labels strictly alternate within each trip; merged-file alignment re-verified.
+* **Leakage, recomputed:** 71.9 % of Normal time vs 3.8 % of Aggressive time is stationary (< 0.5 m/s); 75.8 % of Normal rows vs 5.0 % of Aggressive rows are below 1 m/s; "speed > 1 m/s ⇒ Aggressive" is right for 87.2 % of rows; 259 windows of 10 s, of which only 19 Normal windows are moving; window speed AUC 0.941.
+* Every number matches the stored audit (segment table to its 3-decimal rounding). **Conclusion: nothing differs; the stationary-vs-moving leakage stands and Nazirkar stays retired.** `src/config.py` uses this copy when the canonical folder has no CSVs, so the legacy tests now run.
+
 ---
 
 ## 4. Field dataset (Wawage & Deshpande 2022)
@@ -173,19 +182,96 @@ The rule "speed > 1 m/s ⇒ Aggressive" alone gives 87.2 % row accuracy. Labels 
 
 ---
 
-## 5. Licensing and redistribution
+## 5. Zenodo Driving Events Dataset (Escottá & Beccaro 2022): separate 7-class event experiment
+
+### 5.1 Source, licence and verification
+Escottá, Á. T. & Beccaro, W. (2022), *Driving Events Dataset* v1, Zenodo, https://doi.org/10.5281/zenodo.6570972, **CC BY 4.0**. `python scripts/download_dataset.py --dataset zenodo_events` saves it to `data/raw/driving_events_zenodo/` (git-ignored). The **MD5 of all 9 data files matches the values published by Zenodo** (also the authors' notebook); `src/zenodo_events.verify_checksums()` re-checks them. Per the authors' notebook: one experienced driver, one car (VW Fox 1.0, 2010), one phone (Xiaomi Redmi Note 8 Pro, Android 10) fixed to the instrument panel in landscape, dry roads; the driver marked each event's start and end with a voice recorder during the drive.
+
+**It is not the Ferreira 2017 dataset**: different driver, car, phone, sampling rate and annotation method, though it uses the same 7 classes.
+
+### 5.2 Files and synchronisation (`src/zenodo_events.py`)
+
+| File (per trip k = 1, 2, 3) | Content |
+|---|---|
+| `Linear_Acceleration_k.csv` | `Time (s)`, x/y/z linear acceleration (m/s², **gravity already removed** by Android) |
+| `Gyroscope_k.csv` | `Time (s)`, x/y/z angular velocity (rad/s) |
+| `Labeled_events_k.csv` | `start`, `end` (s), `event` (name), `target` (0–6), `timesync`, `sample` |
+
+| Trip | Duration | Rows (acc / gyro) | Rate | Largest gap | Events |
+|---|---|---|---|---|---|
+| 1 | 1,542 s | 617,437 / 617,438 | 400.4 Hz | 5 ms | 73 |
+| 2 | 647 s | 258,971 / 258,973 | 400.4 Hz | 5 ms | 38 |
+| 3 | 1,553 s | 621,533 / 621,535 | 400.4 Hz | 15 ms | 58 |
+
+* The two streams have separate timestamps on one clock (99.7 % shared). Each is low-pass filtered at 2 Hz (4th-order Butterworth, zero-phase) at its native rate and interpolated onto one uniform **25 Hz** grid; each event is cut from that grid by its annotated interval `[start, end]`.
+* **`timesync` is already applied** to `start`/`end`. The authors' extraction code slices the sensors with `start`/`end` directly. The mean rotation |ω| inside the annotated intervals peaks at a shift of 0 s (trip 3) or −0.25 s (trips 1–2) and falls by about half when the intervals are shifted by +timesync or −timesync (11.1 / 4.9 / 4.0 s) (`reports/zenodo_events/figures/timesync_check.png`).
+* **Frame.** No raw accelerometer, so the gravity-based horizontal/vertical projection of pipeline v2 cannot be applied. The axes were identified **without labels** (`identify_axes`): gyroscope z carries 81–84 % of the rotation variance (yaw); accelerometer z has by far the least sustained (< 0.5 Hz) acceleration (vertical: SD 0.15 vs 0.69–1.03 m/s²); accelerometer y follows the yaw rate (r = 0.63–0.71, lateral, centripetal). The labels then confirm the signs: braking has a_x < 0 in all 22 events, left turns have positive yaw. **The phone frame is the vehicle frame (x forward, y left, z up).** This is a property of this fixed mount, not a method for arbitrary phones.
+
+### 5.3 Labels and class balance
+
+| Class (target) | Trip 1 | Trip 2 | Trip 3 | Total | Median duration |
+|---|---|---|---|---|---|
+| non-aggressive (0) | 12 | 4 | 10 | 26 | 4.5 s |
+| aggressive right turn (1) | 11 | 6 | 8 | 25 | 4.9 s |
+| aggressive left turn (2) | 18 | 5 | **0** | 23 | 5.2 s |
+| aggressive right lane change (3) | 5 | 6 | 18 | 29 | 3.8 s |
+| aggressive braking (4) | 15 | 7 | **0** | 22 | 2.1 s |
+| aggressive acceleration (5) | 9 | 6 | 6 | 21 | 5.8 s |
+| aggressive left lane change (6) | 3 | 4 | 16 | 23 | 3.5 s |
+
+* Totals match the dataset description (169 events). The per-trip counts in the authors' notebook do **not** match the files (e.g. it lists 12/10/4 non-aggressive; the files hold 12/4/10). The files are used.
+* `target` is authoritative. Names are checked against it after normalisation: one trip-2 name is Portuguese (`evento não agressivo`, target 0), six have a trailing space. All 169 agree. **No event was relabelled.** Time between events is unlabelled and never used as a class.
+* Events do not overlap (smallest gap 0.65 s). Classes are balanced overall (21–29) but not by trip: trip 3 has no left turns and no braking, and two thirds of it is lane changes (probably a different road type).
+* **Non-aggressive** is heterogeneous: it pools gentle versions of all six manoeuvres.
+
+### 5.4 Label reliability (`label_plausibility`, a-priori physical rules)
+
+| Class | Rule | Consistent |
+|---|---|---|
+| right / left turn | heading change < −20° / > +20° | 25/25, 23/23 (median −83° / +92°) |
+| right / left lane change | yaws towards its side first, net heading < 20° | 28/29, 23/23 |
+| braking | mean longitudinal acceleration < 0 | 22/22 |
+| acceleration | mean longitudinal acceleration > 0 | 16/21 |
+
+164 of 169 annotations agree with the physics. The five accelerations with mean a_x ≤ 0 (Z1-16, Z1-59, Z2-05, Z2-14, Z2-21) and one lane change (Z3-36) may have loose annotation boundaries. They are kept as labelled.
+
+### 5.5 Data quality
+No missing values, no duplicate or non-increasing timestamps, no frozen stretches (> 0.5 s). 10–13 % of linear-acceleration rows repeat the previous value because the fused sensor updates slightly slower than it is logged; the 2 Hz filter absorbs this. A constant offset of about 0.2 m/s² on z is irrelevant to the event features.
+
+### 5.6 Use: separate experiment (`python -m src.event_experiment`, `reports/zenodo_events/`)
+* **Task:** classify one annotated manoeuvre into 7 classes from 28 features of its own interval (horizontal, longitudinal, lateral and vertical acceleration, jerk, yaw rate, |ω|, heading change, first-half and second-half means). It is not the deployed model's task, and it does not change `models/smartdrive_model.joblib`.
+* **Result (nested leave-one-trip-out):** macro-F1 **0.913**, balanced accuracy 0.912; label-permutation null at most 0.23 (p = 0.005); majority class 0.02. See `reports/methodology.md` §16 and notebook 07 §8.
+* **Compatibility with Ferreira (same 7 classes): not compatible**, against a rule fixed in advance. A dataset classifier tells them apart (ROC-AUC 0.79; 0.99–1.00 for aggressive turns and lane changes; 0.32 for non-aggressive). Transfer halves macro-F1 (Zenodo→Ferreira 0.49; Ferreira→Zenodo 0.49; within-dataset 0.88 and 0.72). Ferreira's aggressive lane changes are about twice as intense and a third shorter. "Aggressive" is calibrated to each driver and protocol, so the shared names do not make the labels interchangeable. **No joint model, no pooled results.**
+* **Generalisation limits:** one driver, one car, one phone, three trips. The estimate applies to *a new trip of the same driver and mount*. Events are classified from their annotated intervals; finding them in a continuous stream is not evaluated.
+
+---
+
+## 6. Comparison across the labelled datasets
+
+| | UAH-DriveSet | Ferreira 2017 | Zenodo 2022 | Nazirkar 2021 |
+|---|---|---|---|---|
+| **Data quality** | stable 10 Hz; no frozen values; gyroscope reconstructed from attitude | ~51 Hz, Earth frame, real gyroscope | 400 Hz, no gaps, no frozen values, real gyroscope; linear acceleration only | 10 Hz with 1 s clock; 3–4 duplicate rows per file |
+| **Label reliability** | instructed trip-level style; calm stretches of aggressive trips carry the aggressive label | video-annotated manoeuvres | voice-annotated by the driver; 164/169 physically consistent | segment labels coincide with stationary vs moving (**invalid for behaviour**) |
+| **Class balance** | 417 / 252 windows (Normal/Aggressive) | 55 aggressive / 14 non-aggressive; classes split unevenly over trips | 21–29 per class; uneven by trip (trip 3: no left turns, no braking) | 40.7 / 59.3 % rows, but Normal mostly stationary |
+| **Independent units** | 6 drivers, 28 trips | 2 drivers, 4 trips | 1 driver, 3 trips | 1 driver, 2 trips |
+| **Generalisation claim** | unseen drivers on the same two routes | none beyond its own trips (fragile) | a new trip of the same driver | none |
+
+---
+
+## 7. Licensing and redistribution
 
 * **UAH-DriveSet:** non-commercial use, no redistribution. Raw files are git-ignored and downloaded by script after accepting the licence. Window feature vectors are not committed. Aggregate results, the trained model, SHAP values and held-out predictions (with each window's mean speed) are shared.
 * **Ferreira 2017:** no licence file, so it is analysed locally and not redistributed.
-* **Wawage and Nazirkar:** CC BY 4.0, which permits redistribution and modification with attribution and an indication of changes.
+* **Wawage, Nazirkar and Zenodo Driving Events:** CC BY 4.0, which permits redistribution and modification with attribution and an indication of changes. The raw Zenodo and Nazirkar files are still not committed (`data/raw/driving_events_zenodo/` and `data/raw/nazirkar/` are git-ignored). Committed derived Zenodo files: per-event features, predictions and plausibility checks in `reports/zenodo_events/`, with attribution in its README (changes: resampled to 25 Hz, 2 Hz low-pass, features per annotated interval). Ferreira-derived outputs are limited to per-event predictions, as in v2.
 
 * Raw data is **not committed** (`.gitignore`). It is re-downloaded by script, and the labelled CSVs are placed in `data/raw/nazirkar_2021/`.
 * Small derived demo files are committed in `data/demo/` with attribution and a description of the changes (`data/demo/README.md`). GPS coordinates are removed from them.
 
-## 6. Citations
+## 8. Citations
 
 1. Nazirkar, S. (2021). *Phone sensor data while driving a car and normal or aggressive driving behaviour classification* (Version 1) [Data set]. Mendeley Data. https://doi.org/10.17632/5stn873wft.1
 2. Wawage, P. (2022). *Driver Behavior Detection Using Smartphone – Dataset* (Version 2) [Data set]. Mendeley Data. https://doi.org/10.17632/9vr83n7z5j.2
 3. Wawage, P., & Deshpande, Y. (2022). Smartphone sensor dataset for driver behavior analysis. *Data in Brief*, 41, 107992. https://doi.org/10.1016/j.dib.2022.107992
 4. Romera, E., Bergasa, L. M., & Arroyo, R. (2016). Need data for driver behaviour analysis? Presenting the public UAH-DriveSet. *IEEE 19th International Conference on Intelligent Transportation Systems (ITSC)*, 387–392.
 5. Ferreira Júnior, J., Carvalho, E., Ferreira, B. V., de Souza, C., Suhara, Y., Pentland, A., & Pessin, G. (2017). Driver behavior profiling: An investigation with different smartphone sensors and machine learning. *PLOS ONE*, 12(4), e0174959. https://doi.org/10.1371/journal.pone.0174959
+6. Escottá, Á. T., & Beccaro, W. (2022). *Driving Events Dataset: a smartphone inertial measurement unit for driving events* (Version 1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.6570972

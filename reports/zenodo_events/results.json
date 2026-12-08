@@ -1,0 +1,1811 @@
+{
+  "dataset": {
+    "citation": "Escott\u00e1, \u00c1. T. & Beccaro, W. (2022). Driving Events Dataset. Zenodo. https://doi.org/10.5281/zenodo.6570972 (CC BY 4.0)",
+    "md5_verified": {
+      "Gyroscope_1.csv": true,
+      "Gyroscope_2.csv": true,
+      "Gyroscope_3.csv": true,
+      "Linear_Acceleration_1.csv": true,
+      "Linear_Acceleration_2.csv": true,
+      "Linear_Acceleration_3.csv": true,
+      "Labeled_events_1.csv": true,
+      "Labeled_events_2.csv": true,
+      "Labeled_events_3.csv": true
+    },
+    "trips": [
+      {
+        "trip": "zenodo_1",
+        "duration_s": 1542.291229265,
+        "acc_rows": 617437,
+        "gyro_rows": 617438,
+        "acc_rate_hz": 400.400400399753,
+        "gyro_rate_hz": 400.400400399753,
+        "max_gap_s": 0.005000999999992928,
+        "acc_repeated_rows": 0.13020134880376266,
+        "shared_timestamps": 615568,
+        "timesync": 11.123,
+        "n_events": 73,
+        "events_overlapping": 0,
+        "min_gap_between_events_s": 0.6549999999999727
+      },
+      {
+        "trip": "zenodo_2",
+        "duration_s": 646.8952413459999,
+        "acc_rows": 258971,
+        "gyro_rows": 258973,
+        "acc_rate_hz": 400.400400399753,
+        "gyro_rate_hz": 400.400400399753,
+        "max_gap_s": 0.005000999999992928,
+        "acc_repeated_rows": 0.09773332818473182,
+        "shared_timestamps": 257847,
+        "timesync": 4.948,
+        "n_events": 38,
+        "events_overlapping": 0,
+        "min_gap_between_events_s": 0.9250000000000114
+      },
+      {
+        "trip": "zenodo_3",
+        "duration_s": 1552.742826382,
+        "acc_rows": 621533,
+        "gyro_rows": 621535,
+        "acc_rate_hz": 400.3843689899826,
+        "gyro_rate_hz": 400.3843689899826,
+        "max_gap_s": 0.015028307,
+        "acc_repeated_rows": 0.13110346691723032,
+        "shared_timestamps": 619440,
+        "timesync": 4.019,
+        "n_events": 58,
+        "events_overlapping": 0,
+        "min_gap_between_events_s": 1.5020000000000664
+      }
+    ],
+    "axes": [
+      {
+        "trip": "zenodo_1",
+        "yaw_axis": "z",
+        "yaw_variance_share": 0.8427097486319118,
+        "vertical_axis": "z",
+        "lowfreq_std": {
+          "x": 1.031,
+          "y": 0.812,
+          "z": 0.16
+        },
+        "lateral_axis": "y",
+        "corr_lateral_yaw": 0.6852747472613974,
+        "longitudinal_axis": "x"
+      },
+      {
+        "trip": "zenodo_2",
+        "yaw_axis": "z",
+        "yaw_variance_share": 0.8054398168940563,
+        "vertical_axis": "z",
+        "lowfreq_std": {
+          "x": 0.832,
+          "y": 0.702,
+          "z": 0.145
+        },
+        "lateral_axis": "y",
+        "corr_lateral_yaw": 0.7116476847373912,
+        "longitudinal_axis": "x"
+      },
+      {
+        "trip": "zenodo_3",
+        "yaw_axis": "z",
+        "yaw_variance_share": 0.8344352190693184,
+        "vertical_axis": "z",
+        "lowfreq_std": {
+          "x": 0.694,
+          "y": 0.835,
+          "z": 0.146
+        },
+        "lateral_axis": "y",
+        "corr_lateral_yaw": 0.6314782105917103,
+        "longitudinal_axis": "x"
+      }
+    ],
+    "timesync_lag_check": {
+      "zenodo_1": {
+        "best_lag_s": -0.25,
+        "at_lag_0": 0.1441311605510126,
+        "at_plus_timesync": 0.08009527754228743,
+        "at_minus_timesync": 0.07497476899193675,
+        "trip_mean_w_mag": 0.06702425114676325
+      },
+      "zenodo_2": {
+        "best_lag_s": -0.25,
+        "at_lag_0": 0.1337132534080326,
+        "at_plus_timesync": 0.0649426363109546,
+        "at_minus_timesync": 0.07697232226422873,
+        "trip_mean_w_mag": 0.07944466737857461
+      },
+      "zenodo_3": {
+        "best_lag_s": 0.0,
+        "at_lag_0": 0.11663722807827472,
+        "at_plus_timesync": 0.047778641366428655,
+        "at_minus_timesync": 0.05447661572194627,
+        "trip_mean_w_mag": 0.056554877504701145
+      }
+    },
+    "class_counts_by_trip": {
+      "aggr. acceleration": {
+        "zenodo_1": 9,
+        "zenodo_2": 6,
+        "zenodo_3": 6
+      },
+      "aggr. braking": {
+        "zenodo_1": 15,
+        "zenodo_2": 7,
+        "zenodo_3": 0
+      },
+      "aggr. left lane change": {
+        "zenodo_1": 3,
+        "zenodo_2": 4,
+        "zenodo_3": 16
+      },
+      "aggr. left turn": {
+        "zenodo_1": 18,
+        "zenodo_2": 5,
+        "zenodo_3": 0
+      },
+      "aggr. right lane change": {
+        "zenodo_1": 5,
+        "zenodo_2": 6,
+        "zenodo_3": 18
+      },
+      "aggr. right turn": {
+        "zenodo_1": 11,
+        "zenodo_2": 6,
+        "zenodo_3": 8
+      },
+      "non-aggressive": {
+        "zenodo_1": 12,
+        "zenodo_2": 4,
+        "zenodo_3": 10
+      }
+    },
+    "class_counts": {
+      "aggr. right lane change": 29,
+      "non-aggressive": 26,
+      "aggr. right turn": 25,
+      "aggr. left turn": 23,
+      "aggr. left lane change": 23,
+      "aggr. braking": 22,
+      "aggr. acceleration": 21
+    },
+    "names_normalised": [
+      {
+        "event_id": "Z2-04",
+        "raw_event_name": "aggressive lane change to the right ",
+        "target": 3
+      },
+      {
+        "event_id": "Z2-07",
+        "raw_event_name": "aggressive lane change to the right ",
+        "target": 3
+      },
+      {
+        "event_id": "Z2-09",
+        "raw_event_name": "aggressive lane change to the right ",
+        "target": 3
+      },
+      {
+        "event_id": "Z2-15",
+        "raw_event_name": "aggressive lane change to the right ",
+        "target": 3
+      },
+      {
+        "event_id": "Z2-17",
+        "raw_event_name": "aggressive lane change to the right ",
+        "target": 3
+      },
+      {
+        "event_id": "Z2-29",
+        "raw_event_name": "evento n\u00e3o agressivo",
+        "target": 0
+      },
+      {
+        "event_id": "Z2-37",
+        "raw_event_name": "aggressive lane change to the right ",
+        "target": 3
+      }
+    ],
+    "duration_s_by_class": {
+      "aggr. acceleration": {
+        "min": 3.3,
+        "50%": 5.77,
+        "max": 7.85
+      },
+      "aggr. braking": {
+        "min": 1.34,
+        "50%": 2.07,
+        "max": 3.6
+      },
+      "aggr. left lane change": {
+        "min": 1.89,
+        "50%": 3.47,
+        "max": 9.15
+      },
+      "aggr. left turn": {
+        "min": 3.98,
+        "50%": 5.23,
+        "max": 9.42
+      },
+      "aggr. right lane change": {
+        "min": 2.67,
+        "50%": 3.75,
+        "max": 5.6
+      },
+      "aggr. right turn": {
+        "min": 2.89,
+        "50%": 4.91,
+        "max": 7.85
+      },
+      "non-aggressive": {
+        "min": 2.54,
+        "50%": 4.55,
+        "max": 8.83
+      }
+    }
+  },
+  "label_plausibility": [
+    {
+      "target": 1,
+      "class_name": "aggr. right turn",
+      "rule": "heading change < -20\u00b0",
+      "n": 25,
+      "consistent": 25,
+      "inconsistent_ids": ""
+    },
+    {
+      "target": 2,
+      "class_name": "aggr. left turn",
+      "rule": "heading change > +20\u00b0",
+      "n": 23,
+      "consistent": 23,
+      "inconsistent_ids": ""
+    },
+    {
+      "target": 3,
+      "class_name": "aggr. right lane change",
+      "rule": "yaws right first, |net heading| < 20\u00b0",
+      "n": 29,
+      "consistent": 28,
+      "inconsistent_ids": "Z3-36"
+    },
+    {
+      "target": 6,
+      "class_name": "aggr. left lane change",
+      "rule": "yaws left first, |net heading| < 20\u00b0",
+      "n": 23,
+      "consistent": 23,
+      "inconsistent_ids": ""
+    },
+    {
+      "target": 4,
+      "class_name": "aggr. braking",
+      "rule": "mean a_lon < 0",
+      "n": 22,
+      "consistent": 22,
+      "inconsistent_ids": ""
+    },
+    {
+      "target": 5,
+      "class_name": "aggr. acceleration",
+      "rule": "mean a_lon > 0",
+      "n": 21,
+      "consistent": 16,
+      "inconsistent_ids": "Z1-16, Z1-59, Z2-05, Z2-14, Z2-21"
+    }
+  ],
+  "main": {
+    "pooled": {
+      "n": 169,
+      "accuracy": 0.9112426035502958,
+      "balanced_accuracy": 0.912398018202259,
+      "macro_f1": 0.9134857678819068,
+      "per_class": {
+        "non-aggressive": {
+          "precision": 0.8148148148148148,
+          "recall": 0.8461538461538461,
+          "f1": 0.8301886792452831,
+          "support": 26
+        },
+        "aggr. right turn": {
+          "precision": 0.9615384615384616,
+          "recall": 1.0,
+          "f1": 0.9803921568627451,
+          "support": 25
+        },
+        "aggr. left turn": {
+          "precision": 0.875,
+          "recall": 0.9130434782608695,
+          "f1": 0.8936170212765957,
+          "support": 23
+        },
+        "aggr. right lane change": {
+          "precision": 0.896551724137931,
+          "recall": 0.896551724137931,
+          "f1": 0.896551724137931,
+          "support": 29
+        },
+        "aggr. braking": {
+          "precision": 1.0,
+          "recall": 0.9090909090909091,
+          "f1": 0.9523809523809523,
+          "support": 22
+        },
+        "aggr. acceleration": {
+          "precision": 0.9523809523809523,
+          "recall": 0.9523809523809523,
+          "f1": 0.9523809523809523,
+          "support": 21
+        },
+        "aggr. left lane change": {
+          "precision": 0.9090909090909091,
+          "recall": 0.8695652173913043,
+          "f1": 0.8888888888888888,
+          "support": 23
+        }
+      },
+      "confusion": [
+        [
+          22,
+          0,
+          3,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          25,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          21,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          26,
+          0,
+          1,
+          2
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          20,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          2,
+          0,
+          0,
+          20
+        ]
+      ],
+      "labels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "aggregated_aggressive_vs_non": {
+        "note": "7-class predictions collapsed afterwards (class 0 vs any aggressive class); no model was trained on this",
+        "recall_aggressive": 0.965034965034965,
+        "recall_non_aggressive": 0.8461538461538461,
+        "macro_f1": 0.8993048659384311
+      }
+    },
+    "folds": [
+      {
+        "held_out": "zenodo_1",
+        "n_test": 73,
+        "selected": "SVM-RBF",
+        "params": {
+          "svc__C": 1.0
+        },
+        "inner_macro_f1": 0.6314160401002507,
+        "classes_absent_from_training": [],
+        "accuracy": 0.9041095890410958,
+        "balanced_accuracy": 0.8603174603174605,
+        "macro_f1": 0.8578344381230752
+      },
+      {
+        "held_out": "zenodo_2",
+        "n_test": 38,
+        "selected": "LogisticRegression",
+        "params": {
+          "logisticregression__C": 10.0
+        },
+        "inner_macro_f1": 0.5481216101905757,
+        "classes_absent_from_training": [],
+        "accuracy": 0.9473684210526315,
+        "balanced_accuracy": 0.9404761904761906,
+        "macro_f1": 0.9447933019361592
+      },
+      {
+        "held_out": "zenodo_3",
+        "n_test": 58,
+        "selected": "LogisticRegression",
+        "params": {
+          "logisticregression__C": 10.0
+        },
+        "inner_macro_f1": 0.918491032776747,
+        "classes_absent_from_training": [],
+        "accuracy": 0.896551724137931,
+        "balanced_accuracy": 0.8741666666666668,
+        "macro_f1": 0.755013936428098
+      }
+    ],
+    "per_algorithm": {
+      "LogisticRegression": {
+        "n": 169,
+        "accuracy": 0.9112426035502958,
+        "balanced_accuracy": 0.9143960202002609,
+        "macro_f1": 0.9122611728465778,
+        "per_class": {
+          "non-aggressive": {
+            "precision": 0.8333333333333334,
+            "recall": 0.7692307692307693,
+            "f1": 0.8,
+            "support": 26
+          },
+          "aggr. right turn": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 25
+          },
+          "aggr. left turn": {
+            "precision": 0.88,
+            "recall": 0.9565217391304348,
+            "f1": 0.9166666666666666,
+            "support": 23
+          },
+          "aggr. right lane change": {
+            "precision": 0.896551724137931,
+            "recall": 0.896551724137931,
+            "f1": 0.896551724137931,
+            "support": 29
+          },
+          "aggr. braking": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 22
+          },
+          "aggr. acceleration": {
+            "precision": 0.8333333333333334,
+            "recall": 0.9523809523809523,
+            "f1": 0.8888888888888888,
+            "support": 21
+          },
+          "aggr. left lane change": {
+            "precision": 0.95,
+            "recall": 0.8260869565217391,
+            "f1": 0.8837209302325582,
+            "support": 23
+          }
+        },
+        "confusion": [
+          [
+            20,
+            0,
+            3,
+            1,
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            25,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            22,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            26,
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            22,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            20,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            2,
+            0,
+            0,
+            19
+          ]
+        ],
+        "labels": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "aggregated_aggressive_vs_non": {
+          "note": "7-class predictions collapsed afterwards (class 0 vs any aggressive class); no model was trained on this",
+          "recall_aggressive": 0.972027972027972,
+          "recall_non_aggressive": 0.7692307692307693,
+          "macro_f1": 0.882638888888889
+        }
+      },
+      "SVM-RBF": {
+        "n": 169,
+        "accuracy": 0.9112426035502958,
+        "balanced_accuracy": 0.9105214054882078,
+        "macro_f1": 0.9136211530731619,
+        "per_class": {
+          "non-aggressive": {
+            "precision": 0.7857142857142857,
+            "recall": 0.8461538461538461,
+            "f1": 0.8148148148148148,
+            "support": 26
+          },
+          "aggr. right turn": {
+            "precision": 0.9615384615384616,
+            "recall": 1.0,
+            "f1": 0.9803921568627451,
+            "support": 25
+          },
+          "aggr. left turn": {
+            "precision": 0.875,
+            "recall": 0.9130434782608695,
+            "f1": 0.8936170212765957,
+            "support": 23
+          },
+          "aggr. right lane change": {
+            "precision": 0.9,
+            "recall": 0.9310344827586207,
+            "f1": 0.9152542372881356,
+            "support": 29
+          },
+          "aggr. braking": {
+            "precision": 1.0,
+            "recall": 0.9090909090909091,
+            "f1": 0.9523809523809523,
+            "support": 22
+          },
+          "aggr. acceleration": {
+            "precision": 1.0,
+            "recall": 0.9047619047619048,
+            "f1": 0.95,
+            "support": 21
+          },
+          "aggr. left lane change": {
+            "precision": 0.9090909090909091,
+            "recall": 0.8695652173913043,
+            "f1": 0.8888888888888888,
+            "support": 23
+          }
+        },
+        "confusion": [
+          [
+            22,
+            0,
+            3,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            25,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            21,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            27,
+            0,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            20,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            19,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            2,
+            0,
+            0,
+            20
+          ]
+        ],
+        "labels": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "aggregated_aggressive_vs_non": {
+          "note": "7-class predictions collapsed afterwards (class 0 vs any aggressive class); no model was trained on this",
+          "recall_aggressive": 0.958041958041958,
+          "recall_non_aggressive": 0.8461538461538461,
+          "macro_f1": 0.8898017736045905
+        }
+      },
+      "RandomForest": {
+        "n": 169,
+        "accuracy": 0.9349112426035503,
+        "balanced_accuracy": 0.9343633806045458,
+        "macro_f1": 0.9350258913826897,
+        "per_class": {
+          "non-aggressive": {
+            "precision": 0.88,
+            "recall": 0.8461538461538461,
+            "f1": 0.8627450980392157,
+            "support": 26
+          },
+          "aggr. right turn": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 25
+          },
+          "aggr. left turn": {
+            "precision": 0.88,
+            "recall": 0.9565217391304348,
+            "f1": 0.9166666666666666,
+            "support": 23
+          },
+          "aggr. right lane change": {
+            "precision": 0.9333333333333333,
+            "recall": 0.9655172413793104,
+            "f1": 0.9491525423728814,
+            "support": 29
+          },
+          "aggr. braking": {
+            "precision": 1.0,
+            "recall": 0.9545454545454546,
+            "f1": 0.9767441860465116,
+            "support": 22
+          },
+          "aggr. acceleration": {
+            "precision": 0.95,
+            "recall": 0.9047619047619048,
+            "f1": 0.926829268292683,
+            "support": 21
+          },
+          "aggr. left lane change": {
+            "precision": 0.9130434782608695,
+            "recall": 0.9130434782608695,
+            "f1": 0.9130434782608695,
+            "support": 23
+          }
+        },
+        "confusion": [
+          [
+            22,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            25,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            22,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            28,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            21,
+            1,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            19,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            21
+          ]
+        ],
+        "labels": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "aggregated_aggressive_vs_non": {
+          "note": "7-class predictions collapsed afterwards (class 0 vs any aggressive class); no model was trained on this",
+          "recall_aggressive": 0.9790209790209791,
+          "recall_non_aggressive": 0.8461538461538461,
+          "macro_f1": 0.9191774270683883
+        }
+      },
+      "kNN": {
+        "n": 169,
+        "accuracy": 0.8875739644970414,
+        "balanced_accuracy": 0.8853674703963844,
+        "macro_f1": 0.888326070385871,
+        "per_class": {
+          "non-aggressive": {
+            "precision": 0.7333333333333333,
+            "recall": 0.8461538461538461,
+            "f1": 0.7857142857142857,
+            "support": 26
+          },
+          "aggr. right turn": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 25
+          },
+          "aggr. left turn": {
+            "precision": 0.9523809523809523,
+            "recall": 0.8695652173913043,
+            "f1": 0.9090909090909091,
+            "support": 23
+          },
+          "aggr. right lane change": {
+            "precision": 0.8709677419354839,
+            "recall": 0.9310344827586207,
+            "f1": 0.9,
+            "support": 29
+          },
+          "aggr. braking": {
+            "precision": 1.0,
+            "recall": 0.9545454545454546,
+            "f1": 0.9767441860465116,
+            "support": 22
+          },
+          "aggr. acceleration": {
+            "precision": 0.8181818181818182,
+            "recall": 0.8571428571428571,
+            "f1": 0.8372093023255814,
+            "support": 21
+          },
+          "aggr. left lane change": {
+            "precision": 0.8947368421052632,
+            "recall": 0.7391304347826086,
+            "f1": 0.8095238095238095,
+            "support": 23
+          }
+        },
+        "confusion": [
+          [
+            22,
+            0,
+            1,
+            1,
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            25,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            20,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            27,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            21,
+            1,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            18,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            3,
+            0,
+            1,
+            17
+          ]
+        ],
+        "labels": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "aggregated_aggressive_vs_non": {
+          "note": "7-class predictions collapsed afterwards (class 0 vs any aggressive class); no model was trained on this",
+          "recall_aggressive": 0.9440559440559441,
+          "recall_non_aggressive": 0.8461538461538461,
+          "macro_f1": 0.871580547112462
+        }
+      }
+    },
+    "protocol": "nested leave-one-trip-out: outer 3 folds (one trip held out), inner leave-one-trip-out over the 2 training trips selects algorithm + hyper-parameters on macro-F1"
+  },
+  "majority_baseline": {
+    "n": 169,
+    "accuracy": 0.0650887573964497,
+    "balanced_accuracy": 0.0541871921182266,
+    "macro_f1": 0.022448979591836733,
+    "per_class": {
+      "non-aggressive": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 26
+      },
+      "aggr. right turn": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 25
+      },
+      "aggr. left turn": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 23
+      },
+      "aggr. right lane change": {
+        "precision": 0.0990990990990991,
+        "recall": 0.3793103448275862,
+        "f1": 0.15714285714285714,
+        "support": 29
+      },
+      "aggr. braking": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 22
+      },
+      "aggr. acceleration": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 21
+      },
+      "aggr. left lane change": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 23
+      }
+    },
+    "confusion": [
+      [
+        0,
+        0,
+        10,
+        16,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        8,
+        17,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        23,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        18,
+        11,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        22,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        15,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        16,
+        7,
+        0,
+        0,
+        0
+      ]
+    ],
+    "labels": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "aggregated_aggressive_vs_non": {
+      "note": "7-class predictions collapsed afterwards (class 0 vs any aggressive class); no model was trained on this",
+      "recall_aggressive": 1.0,
+      "recall_non_aggressive": 0.0,
+      "macro_f1": 0.4583333333333333
+    }
+  },
+  "trip_mixed_stratified_5fold": {
+    "pooled": {
+      "n": 169,
+      "accuracy": 0.9585798816568047,
+      "balanced_accuracy": 0.9580570782112868,
+      "macro_f1": 0.9591280188737816,
+      "per_class": {
+        "non-aggressive": {
+          "precision": 0.9230769230769231,
+          "recall": 0.9230769230769231,
+          "f1": 0.9230769230769231,
+          "support": 26
+        },
+        "aggr. right turn": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 25
+        },
+        "aggr. left turn": {
+          "precision": 0.92,
+          "recall": 1.0,
+          "f1": 0.9583333333333334,
+          "support": 23
+        },
+        "aggr. right lane change": {
+          "precision": 0.9333333333333333,
+          "recall": 0.9655172413793104,
+          "f1": 0.9491525423728814,
+          "support": 29
+        },
+        "aggr. braking": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 22
+        },
+        "aggr. acceleration": {
+          "precision": 1.0,
+          "recall": 0.9047619047619048,
+          "f1": 0.95,
+          "support": 21
+        },
+        "aggr. left lane change": {
+          "precision": 0.9545454545454546,
+          "recall": 0.9130434782608695,
+          "f1": 0.9333333333333333,
+          "support": 23
+        }
+      },
+      "confusion": [
+        [
+          24,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          25,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          23,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          28,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          22,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          0,
+          19,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          21
+        ]
+      ],
+      "labels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "aggregated_aggressive_vs_non": {
+        "note": "7-class predictions collapsed afterwards (class 0 vs any aggressive class); no model was trained on this",
+        "recall_aggressive": 0.986013986013986,
+        "recall_non_aggressive": 0.9230769230769231,
+        "macro_f1": 0.9545454545454546
+      }
+    },
+    "folds": [
+      {
+        "held_out": "fold 0",
+        "n_test": 34,
+        "selected": "LogisticRegression",
+        "params": {
+          "logisticregression__C": 1.0
+        },
+        "inner_macro_f1": 0.9503497268803393,
+        "classes_absent_from_training": [],
+        "accuracy": 0.9411764705882353,
+        "balanced_accuracy": 0.9357142857142857,
+        "macro_f1": 0.9380333951762523
+      },
+      {
+        "held_out": "fold 1",
+        "n_test": 34,
+        "selected": "RandomForest",
+        "params": {
+          "max_depth": null,
+          "min_samples_leaf": 1
+        },
+        "inner_macro_f1": 0.9624371820800393,
+        "classes_absent_from_training": [],
+        "accuracy": 0.9411764705882353,
+        "balanced_accuracy": 0.9476190476190477,
+        "macro_f1": 0.9422799422799424
+      },
+      {
+        "held_out": "fold 2",
+        "n_test": 34,
+        "selected": "SVM-RBF",
+        "params": {
+          "svc__C": 10.0
+        },
+        "inner_macro_f1": 0.9501236737261582,
+        "classes_absent_from_training": [],
+        "accuracy": 0.9411764705882353,
+        "balanced_accuracy": 0.9428571428571428,
+        "macro_f1": 0.9442779442779443
+      },
+      {
+        "held_out": "fold 3",
+        "n_test": 34,
+        "selected": "RandomForest",
+        "params": {
+          "max_depth": null,
+          "min_samples_leaf": 1
+        },
+        "inner_macro_f1": 0.933834407436892,
+        "classes_absent_from_training": [],
+        "accuracy": 0.9705882352941176,
+        "balanced_accuracy": 0.9714285714285714,
+        "macro_f1": 0.9731379731379732
+      },
+      {
+        "held_out": "fold 4",
+        "n_test": 33,
+        "selected": "RandomForest",
+        "params": {
+          "max_depth": null,
+          "min_samples_leaf": 1
+        },
+        "inner_macro_f1": 0.9480629479680264,
+        "classes_absent_from_training": [],
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "macro_f1": 1.0
+      }
+    ]
+  },
+  "feature_set_ablation": {
+    "vehicle_frame": {
+      "n_features": 28,
+      "macro_f1": 0.9134857678819068,
+      "balanced_accuracy": 0.912398018202259,
+      "accuracy": 0.9112426035502958
+    },
+    "shared": {
+      "n_features": 16,
+      "macro_f1": 0.8762465908979609,
+      "balanced_accuracy": 0.8796837131598323,
+      "accuracy": 0.8816568047337278
+    },
+    "accelerometer_only": {
+      "n_features": 19,
+      "macro_f1": 0.8653081844343357,
+      "balanced_accuracy": 0.864767657558405,
+      "accuracy": 0.863905325443787
+    },
+    "gyroscope_only": {
+      "n_features": 9,
+      "macro_f1": 0.7026477257569695,
+      "balanced_accuracy": 0.7156096919429539,
+      "accuracy": 0.727810650887574
+    },
+    "vehicle_frame_plus_duration": {
+      "n_features": 29,
+      "macro_f1": 0.8999894950483942,
+      "balanced_accuracy": 0.9026903345815318,
+      "accuracy": 0.8994082840236687
+    }
+  },
+  "permutation_test": {
+    "model": "LogisticRegression(C=1, balanced)",
+    "real_macro_f1": 0.9236758255208767,
+    "n_permutations": 200,
+    "null_mean": 0.14281677917304125,
+    "null_p95": 0.19307128961324788,
+    "null_max": 0.22517184471740156,
+    "p_value": 0.004975124378109453
+  },
+  "cross_dataset_ferreira": {
+    "rule": "Fixed before the analysis. Zenodo and Ferreira may be used jointly only if ALL hold: (1) a dataset classifier on the shared features cannot tell them apart well (ROC-AUC <= 0.70, leave-one-trip-out); (2) a model trained on one dataset and tested on the other reaches at least the target dataset's own leave-one-trip-out macro-F1 minus 0.05, in both directions; (3) per-class feature distributions are similar (median |standardised mean difference| <= 0.5 over classes).",
+    "feature_set": "shared (frame-invariant): yaw__mean, yaw__std, yaw__min, yaw__max, yaw__first_half_mean, yaw__second_half_mean, yaw__heading_change, w_mag__mean, w_mag__max, a_h__mean, a_h__std, a_h__max, jerk_h__max, jerk_h__rms, a_v__std, a_v__max_abs",
+    "ferreira_events": 69,
+    "ferreira_class_counts": {
+      "non-aggressive": 14,
+      "aggr. right turn": 11,
+      "aggr. left turn": 11,
+      "aggr. right lane change": 5,
+      "aggr. braking": 12,
+      "aggr. acceleration": 12,
+      "aggr. left lane change": 4
+    },
+    "ferreira_classes_per_trip": {
+      "ferreira_16": [
+        "aggr. left turn",
+        "aggr. right lane change",
+        "aggr. right turn",
+        "non-aggressive"
+      ],
+      "ferreira_17": [
+        "aggr. acceleration",
+        "aggr. braking",
+        "aggr. right lane change"
+      ],
+      "ferreira_20": [
+        "aggr. left turn",
+        "aggr. right turn",
+        "non-aggressive"
+      ],
+      "ferreira_21": [
+        "aggr. acceleration",
+        "aggr. braking",
+        "aggr. left lane change",
+        "non-aggressive"
+      ]
+    },
+    "duration_by_class": {
+      "non-aggressive": {
+        "median_zenodo": 4.539999999999999,
+        "median_ferreira": 3.56,
+        "ks_p": 0.0022963906198459902
+      },
+      "aggr. right turn": {
+        "median_zenodo": 4.92,
+        "median_ferreira": 3.28,
+        "ks_p": 0.0035620325157719643
+      },
+      "aggr. left turn": {
+        "median_zenodo": 5.24,
+        "median_ferreira": 3.48,
+        "ks_p": 4.08252060414594e-06
+      },
+      "aggr. right lane change": {
+        "median_zenodo": 3.72,
+        "median_ferreira": 2.2,
+        "ks_p": 7.187625783451211e-06
+      },
+      "aggr. braking": {
+        "median_zenodo": 2.06,
+        "median_ferreira": 2.24,
+        "ks_p": 0.3427350621871957
+      },
+      "aggr. acceleration": {
+        "median_zenodo": 5.76,
+        "median_ferreira": 3.56,
+        "ks_p": 0.0022536329399027084
+      },
+      "aggr. left lane change": {
+        "median_zenodo": 3.44,
+        "median_ferreira": 2.2199999999999998,
+        "ks_p": 0.0005698005698005697
+      }
+    },
+    "median_abs_smd_by_class": {
+      "aggr. acceleration": 1.1551470346919954,
+      "aggr. braking": 0.45780609366208813,
+      "aggr. left lane change": 4.543436701081645,
+      "aggr. left turn": 1.249319107284584,
+      "aggr. right lane change": 3.6881114371205435,
+      "aggr. right turn": 1.2258018872738248,
+      "non-aggressive": 0.3374923926710074
+    },
+    "share_feature_class_pairs_abs_smd_gt_0_8": 0.625,
+    "domain_classifier": {
+      "roc_auc": 0.7895549266786724,
+      "per_class_roc_auc": {
+        "non-aggressive": 0.32280219780219777,
+        "aggr. right turn": 0.9927272727272727,
+        "aggr. left turn": 0.9881422924901186,
+        "aggr. right lane change": 1.0,
+        "aggr. braking": 0.6534090909090909,
+        "aggr. acceleration": 0.7638888888888891,
+        "aggr. left lane change": 1.0
+      },
+      "protocol": "RandomForest(300, balanced), leave-one-trip-out over 3 Zenodo + 4 Ferreira trips"
+    },
+    "within": {
+      "zenodo_loto_shared": 0.8762465908979609,
+      "ferreira_loto_shared": 0.7178704525288376,
+      "ferreira_folds": [
+        {
+          "held_out": "ferreira_16",
+          "n_test": 16,
+          "selected": "LogisticRegression",
+          "params": {
+            "logisticregression__C": 1.0
+          },
+          "inner_macro_f1": 0.2995031055900621,
+          "classes_absent_from_training": [],
+          "accuracy": 1.0,
+          "balanced_accuracy": 1.0,
+          "macro_f1": 1.0
+        },
+        {
+          "held_out": "ferreira_17",
+          "n_test": 14,
+          "selected": "LogisticRegression",
+          "params": {
+            "logisticregression__C": 0.1
+          },
+          "inner_macro_f1": 0.39999999999999997,
+          "classes_absent_from_training": [],
+          "accuracy": 0.7142857142857143,
+          "balanced_accuracy": 0.7777777777777778,
+          "macro_f1": 0.625
+        },
+        {
+          "held_out": "ferreira_20",
+          "n_test": 17,
+          "selected": "LogisticRegression",
+          "params": {
+            "logisticregression__C": 1.0
+          },
+          "inner_macro_f1": 0.40143837855508335,
+          "classes_absent_from_training": [],
+          "accuracy": 0.9411764705882353,
+          "balanced_accuracy": 0.9333333333333332,
+          "macro_f1": 0.7222222222222222
+        },
+        {
+          "held_out": "ferreira_21",
+          "n_test": 22,
+          "selected": "SVM-RBF",
+          "params": {
+            "svc__C": 10.0
+          },
+          "inner_macro_f1": 0.5115384615384615,
+          "classes_absent_from_training": [
+            "aggr. left lane change"
+          ],
+          "accuracy": 0.6363636363636364,
+          "balanced_accuracy": 0.5833333333333334,
+          "macro_f1": 0.46515151515151515
+        }
+      ]
+    },
+    "zenodo_to_ferreira": {
+      "selected": "RandomForest",
+      "params": {
+        "max_depth": null,
+        "min_samples_leaf": 3
+      },
+      "inner_macro_f1": 0.8937352279145773,
+      "test": {
+        "n": 69,
+        "accuracy": 0.6521739130434783,
+        "balanced_accuracy": 0.5459183673469388,
+        "macro_f1": 0.4854119425547997,
+        "per_class": {
+          "non-aggressive": {
+            "precision": 0.6153846153846154,
+            "recall": 0.5714285714285714,
+            "f1": 0.5925925925925926,
+            "support": 14
+          },
+          "aggr. right turn": {
+            "precision": 0.6875,
+            "recall": 1.0,
+            "f1": 0.8148148148148148,
+            "support": 11
+          },
+          "aggr. left turn": {
+            "precision": 0.5789473684210527,
+            "recall": 1.0,
+            "f1": 0.7333333333333333,
+            "support": 11
+          },
+          "aggr. right lane change": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 5
+          },
+          "aggr. braking": {
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571428571428571,
+            "support": 12
+          },
+          "aggr. acceleration": {
+            "precision": 1.0,
+            "recall": 0.25,
+            "f1": 0.4,
+            "support": 12
+          },
+          "aggr. left lane change": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 4
+          }
+        },
+        "confusion": [
+          [
+            8,
+            2,
+            2,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            11,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            11,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            12,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            4,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "labels": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "aggregated_aggressive_vs_non": {
+          "note": "7-class predictions collapsed afterwards (class 0 vs any aggressive class); no model was trained on this",
+          "recall_aggressive": 0.9090909090909091,
+          "recall_non_aggressive": 0.5714285714285714,
+          "macro_f1": 0.7467467467467468
+        }
+      },
+      "share_test_events_outside_training_range": 0.463768115942029
+    },
+    "ferreira_to_zenodo": {
+      "selected": "LogisticRegression",
+      "params": {
+        "logisticregression__C": 0.1
+      },
+      "inner_macro_f1": 0.7280135442482841,
+      "test": {
+        "n": 169,
+        "accuracy": 0.5325443786982249,
+        "balanced_accuracy": 0.5476052925442516,
+        "macro_f1": 0.4900643967999797,
+        "per_class": {
+          "non-aggressive": {
+            "precision": 0.3898305084745763,
+            "recall": 0.8846153846153846,
+            "f1": 0.5411764705882353,
+            "support": 26
+          },
+          "aggr. right turn": {
+            "precision": 1.0,
+            "recall": 0.64,
+            "f1": 0.7804878048780488,
+            "support": 25
+          },
+          "aggr. left turn": {
+            "precision": 0.95,
+            "recall": 0.8260869565217391,
+            "f1": 0.8837209302325582,
+            "support": 23
+          },
+          "aggr. right lane change": {
+            "precision": 1.0,
+            "recall": 0.034482758620689655,
+            "f1": 0.06666666666666667,
+            "support": 29
+          },
+          "aggr. braking": {
+            "precision": 0.8666666666666667,
+            "recall": 0.5909090909090909,
+            "f1": 0.7027027027027027,
+            "support": 22
+          },
+          "aggr. acceleration": {
+            "precision": 0.3103448275862069,
+            "recall": 0.8571428571428571,
+            "f1": 0.45569620253164556,
+            "support": 21
+          },
+          "aggr. left lane change": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 23
+          }
+        },
+        "confusion": [
+          [
+            23,
+            0,
+            1,
+            0,
+            0,
+            2,
+            0
+          ],
+          [
+            7,
+            16,
+            0,
+            0,
+            0,
+            2,
+            0
+          ],
+          [
+            4,
+            0,
+            19,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0,
+            1,
+            1,
+            17,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            13,
+            9,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            1,
+            18,
+            0
+          ],
+          [
+            13,
+            0,
+            0,
+            0,
+            0,
+            10,
+            0
+          ]
+        ],
+        "labels": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "aggregated_aggressive_vs_non": {
+          "note": "7-class predictions collapsed afterwards (class 0 vs any aggressive class); no model was trained on this",
+          "recall_aggressive": 0.7482517482517482,
+          "recall_non_aggressive": 0.8846153846153846,
+          "macro_f1": 0.6935131364798883
+        }
+      },
+      "share_test_events_outside_training_range": 0.16568047337278108
+    },
+    "criteria": {
+      "domain_auc_le_0_70": false,
+      "transfer_within_0_05_both_ways": false,
+      "median_abs_smd_le_0_5": false
+    },
+    "compatible": false,
+    "decision": "NOT compatible: the datasets are kept separate; no joint training or pooled results"
+  }
+}

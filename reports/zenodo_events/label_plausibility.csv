@@ -1,0 +1,7 @@
+target,class_name,rule,n,consistent,inconsistent_ids
+1,aggr. right turn,heading change < -20°,25,25,
+2,aggr. left turn,heading change > +20°,23,23,
+3,aggr. right lane change,"yaws right first, |net heading| < 20°",29,28,Z3-36
+6,aggr. left lane change,"yaws left first, |net heading| < 20°",23,23,
+4,aggr. braking,mean a_lon < 0,22,22,
+5,aggr. acceleration,mean a_lon > 0,21,16,"Z1-16, Z1-59, Z2-05, Z2-14, Z2-21"

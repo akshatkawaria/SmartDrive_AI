@@ -1,0 +1,113 @@
+target,class_name,feature,n_zenodo,n_ferreira,mean_zenodo,mean_ferreira,smd,ks_p
+0,non-aggressive,yaw__mean,26,14,0.0181,-0.0049,-0.1872,0.4219
+0,non-aggressive,yaw__std,26,14,0.023,0.0765,0.8408,0.0929
+0,non-aggressive,yaw__min,26,14,-0.0237,-0.1202,-0.7891,0.0499
+0,non-aggressive,yaw__max,26,14,0.0537,0.1084,0.3208,0.0929
+0,non-aggressive,yaw__first_half_mean,26,14,0.0244,0.0314,0.0574,0.5717
+0,non-aggressive,yaw__second_half_mean,26,14,0.0117,-0.0412,-0.3293,0.0273
+0,non-aggressive,yaw__heading_change,26,14,0.1119,-0.0516,-0.3457,0.3617
+0,non-aggressive,w_mag__mean,26,14,0.0573,0.1248,0.6984,0.1785
+0,non-aggressive,w_mag__max,26,14,0.1249,0.2287,0.5871,0.2713
+0,non-aggressive,a_h__mean,26,14,0.7819,0.6965,-0.1826,0.7366
+0,non-aggressive,a_h__std,26,14,0.2651,0.3754,0.7812,0.0331
+0,non-aggressive,a_h__max,26,14,1.3698,1.5091,0.2145,0.4497
+0,non-aggressive,jerk_h__max,26,14,5.5219,5.2561,-0.0984,0.656
+0,non-aggressive,jerk_h__rms,26,14,2.2182,2.2497,0.031,0.7695
+0,non-aggressive,a_v__std,26,14,0.3269,0.2084,-0.6887,0.1492
+0,non-aggressive,a_v__max_abs,26,14,1.0401,0.5789,-0.9587,0.0458
+1,aggr. right turn,yaw__mean,25,11,-0.2775,-0.4303,-2.6468,0.0
+1,aggr. right turn,yaw__std,25,11,0.1958,0.2147,0.4371,0.3697
+1,aggr. right turn,yaw__min,25,11,-0.5688,-0.7009,-1.2502,0.0012
+1,aggr. right turn,yaw__max,25,11,-0.0044,-0.048,-1.0426,0.0002
+1,aggr. right turn,yaw__first_half_mean,25,11,-0.2674,-0.4199,-1.8863,0.0
+1,aggr. right turn,yaw__second_half_mean,25,11,-0.2876,-0.4403,-1.6118,0.0023
+1,aggr. right turn,yaw__heading_change,25,11,-1.3113,-1.4718,-0.591,0.2087
+1,aggr. right turn,w_mag__mean,25,11,0.2952,0.4981,3.1926,0.0
+1,aggr. right turn,w_mag__max,25,11,0.6019,0.8391,1.9605,0.0
+1,aggr. right turn,a_h__mean,25,11,1.9217,2.4859,1.2015,0.0001
+1,aggr. right turn,a_h__std,25,11,1.0053,0.9648,-0.1497,0.3697
+1,aggr. right turn,a_h__max,25,11,4.0462,4.7028,0.893,0.0301
+1,aggr. right turn,jerk_h__max,25,11,14.2048,15.079,0.1835,0.124
+1,aggr. right turn,jerk_h__rms,25,11,5.6926,6.4018,0.491,0.012
+1,aggr. right turn,a_v__std,25,11,0.4221,1.1373,4.9707,0.0
+1,aggr. right turn,a_v__max_abs,25,11,1.4199,3.6231,4.1801,0.0
+2,aggr. left turn,yaw__mean,23,11,0.2844,0.4078,2.4258,0.0
+2,aggr. left turn,yaw__std,23,11,0.2007,0.2435,0.9984,0.0374
+2,aggr. left turn,yaw__min,23,11,-0.004,0.0072,0.3285,0.6883
+2,aggr. left turn,yaw__max,23,11,0.5969,0.7079,1.0749,0.0077
+2,aggr. left turn,yaw__first_half_mean,23,11,0.3039,0.4144,1.311,0.0042
+2,aggr. left turn,yaw__second_half_mean,23,11,0.2652,0.4012,1.8349,0.0
+2,aggr. left turn,yaw__heading_change,23,11,1.5546,1.399,-0.802,0.0004
+2,aggr. left turn,w_mag__mean,23,11,0.3031,0.4652,3.1156,0.0
+2,aggr. left turn,w_mag__max,23,11,0.6203,0.81,1.8571,0.0001
+2,aggr. left turn,a_h__mean,23,11,2.0309,2.4301,0.7975,0.0017
+2,aggr. left turn,a_h__std,23,11,0.9395,1.2017,1.0184,0.0053
+2,aggr. left turn,a_h__max,23,11,3.864,4.9298,1.1876,0.0006
+2,aggr. left turn,jerk_h__max,23,11,12.1519,15.8832,1.169,0.0324
+2,aggr. left turn,jerk_h__rms,23,11,4.9804,7.1997,1.7433,0.0001
+2,aggr. left turn,a_v__std,23,11,0.4617,1.0435,2.0768,0.0
+2,aggr. left turn,a_v__max_abs,23,11,1.5163,3.2064,1.5094,0.0001
+3,aggr. right lane change,yaw__mean,29,5,-0.006,-0.0115,-0.3998,0.0115
+3,aggr. right lane change,yaw__std,29,5,0.0913,0.2417,4.9148,0.0
+3,aggr. right lane change,yaw__min,29,5,-0.1691,-0.4188,-5.4199,0.0
+3,aggr. right lane change,yaw__max,29,5,0.1382,0.3664,4.4857,0.0
+3,aggr. right lane change,yaw__first_half_mean,29,5,-0.0692,-0.2075,-4.3959,0.0
+3,aggr. right lane change,yaw__second_half_mean,29,5,0.0565,0.1797,3.643,0.0
+3,aggr. right lane change,yaw__heading_change,29,5,-0.0218,-0.0264,-0.0987,0.0115
+3,aggr. right lane change,w_mag__mean,29,5,0.0941,0.245,4.8524,0.0
+3,aggr. right lane change,w_mag__max,29,5,0.1918,0.4329,5.5508,0.0
+3,aggr. right lane change,a_h__mean,29,5,1.3841,2.7007,3.2997,0.0
+3,aggr. right lane change,a_h__std,29,5,0.7399,1.8939,3.7332,0.0
+3,aggr. right lane change,a_h__max,29,5,3.0954,6.0667,3.2196,0.0
+3,aggr. right lane change,jerk_h__max,29,5,10.4804,22.1204,2.9421,0.0
+3,aggr. right lane change,jerk_h__rms,29,5,4.385,12.4137,5.9378,0.0
+3,aggr. right lane change,a_v__std,29,5,0.3314,0.5547,1.3355,0.0035
+3,aggr. right lane change,a_v__max_abs,29,5,0.9629,1.1513,0.5059,0.1062
+4,aggr. braking,yaw__mean,22,12,-0.0016,-0.0044,-0.3284,0.1342
+4,aggr. braking,yaw__std,22,12,0.0067,0.0065,-0.0572,0.7035
+4,aggr. braking,yaw__min,22,12,-0.0132,-0.0177,-0.3174,0.1113
+4,aggr. braking,yaw__max,22,12,0.0109,0.0073,-0.408,0.1342
+4,aggr. braking,yaw__first_half_mean,22,12,-0.0001,-0.004,-0.4027,0.2356
+4,aggr. braking,yaw__second_half_mean,22,12,-0.0031,-0.0048,-0.1753,0.1813
+4,aggr. braking,yaw__heading_change,22,12,-0.0054,-0.0085,-0.1287,0.2184
+4,aggr. braking,w_mag__mean,22,12,0.0413,0.0279,-1.1114,0.0241
+4,aggr. braking,w_mag__max,22,12,0.0985,0.0629,-1.0616,0.0212
+4,aggr. braking,a_h__mean,22,12,2.3728,2.7248,0.5248,0.0988
+4,aggr. braking,a_h__std,22,12,1.3315,1.3074,-0.0759,0.3427
+4,aggr. braking,a_h__max,22,12,4.358,4.8723,0.5076,0.161
+4,aggr. braking,jerk_h__max,22,12,11.5612,18.0899,1.6991,0.0016
+4,aggr. braking,jerk_h__rms,22,12,5.2606,7.5171,1.3373,0.0125
+4,aggr. braking,a_v__std,22,12,0.3569,0.8431,1.9208,0.0001
+4,aggr. braking,a_v__max_abs,22,12,1.143,1.4919,0.6827,0.0792
+5,aggr. acceleration,yaw__mean,21,12,0.0028,-0.0069,-2.5312,0.0
+5,aggr. acceleration,yaw__std,21,12,0.0103,0.0104,0.0208,0.2608
+5,aggr. acceleration,yaw__min,21,12,-0.017,-0.0301,-1.3559,0.0017
+5,aggr. acceleration,yaw__max,21,12,0.0246,0.0109,-1.1793,0.0516
+5,aggr. acceleration,yaw__first_half_mean,21,12,0.0036,-0.004,-1.3491,0.0009
+5,aggr. acceleration,yaw__second_half_mean,21,12,0.0019,-0.0098,-1.9452,0.0003
+5,aggr. acceleration,yaw__heading_change,21,12,0.0163,-0.0257,-2.0548,0.0
+5,aggr. acceleration,w_mag__mean,21,12,0.047,0.0351,-0.8681,0.029
+5,aggr. acceleration,w_mag__max,21,12,0.1376,0.0732,-1.5158,0.0
+5,aggr. acceleration,a_h__mean,21,12,1.1138,0.9095,-0.5514,0.4834
+5,aggr. acceleration,a_h__std,21,12,0.5245,0.6797,0.7351,0.1247
+5,aggr. acceleration,a_h__max,21,12,2.3897,2.5458,0.2025,0.4243
+5,aggr. acceleration,jerk_h__max,21,12,10.7844,8.5642,-0.7586,0.0909
+5,aggr. acceleration,jerk_h__rms,21,12,4.2448,3.2518,-0.9259,0.0909
+5,aggr. acceleration,a_v__std,21,12,0.4097,0.2554,-1.131,0.0157
+5,aggr. acceleration,a_v__max_abs,21,12,1.1965,0.7174,-1.4185,0.0
+6,aggr. left lane change,yaw__mean,23,4,0.0027,0.0211,0.8313,0.1373
+6,aggr. left lane change,yaw__std,23,4,0.0749,0.29,8.3257,0.0001
+6,aggr. left lane change,yaw__min,23,4,-0.127,-0.322,-3.1774,0.0006
+6,aggr. left lane change,yaw__max,23,4,0.1307,0.5447,8.5304,0.0001
+6,aggr. left lane change,yaw__first_half_mean,23,4,0.0533,0.257,5.2775,0.0001
+6,aggr. left lane change,yaw__second_half_mean,23,4,-0.0474,-0.2123,-5.1162,0.0001
+6,aggr. left lane change,yaw__heading_change,23,4,0.0047,0.0418,0.5295,0.1373
+6,aggr. left lane change,w_mag__mean,23,4,0.0827,0.2967,8.378,0.0001
+6,aggr. left lane change,w_mag__max,23,4,0.1645,0.5542,9.1565,0.0001
+6,aggr. left lane change,a_h__mean,23,4,1.2133,2.8531,4.3296,0.0001
+6,aggr. left lane change,a_h__std,23,4,0.6369,1.9684,4.3119,0.0001
+6,aggr. left lane change,a_h__max,23,4,2.6624,6.4875,4.5442,0.0001
+6,aggr. left lane change,jerk_h__max,23,4,9.264,28.2288,4.5427,0.0001
+6,aggr. left lane change,jerk_h__rms,23,4,4.0058,14.8364,5.4099,0.0001
+6,aggr. left lane change,a_v__std,23,4,0.3464,0.5375,1.1089,0.1373
+6,aggr. left lane change,a_v__max_abs,23,4,1.0612,1.1013,0.0976,0.5764

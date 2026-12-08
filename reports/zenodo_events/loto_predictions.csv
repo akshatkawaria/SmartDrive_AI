@@ -1,0 +1,170 @@
+trip,event_id,t_start,t_end,target,class_name,predicted,predicted_name
+zenodo_1,Z1-00,34.657,39.616,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-01,83.092,87.225,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-02,99.449,105.01,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-03,108.936,111.0,4,aggr. braking,0,non-aggressive
+zenodo_1,Z1-04,286.0,288.534,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-05,294.095,300.311,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-06,309.798,314.705,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-07,320.902,325.827,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-08,329.734,333.678,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-09,336.623,338.894,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-10,345.455,352.652,5,aggr. acceleration,5,aggr. acceleration
+zenodo_1,Z1-11,362.466,368.682,5,aggr. acceleration,5,aggr. acceleration
+zenodo_1,Z1-12,376.842,383.076,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-13,401.396,406.63,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-14,417.444,420.715,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-15,429.502,435.418,5,aggr. acceleration,5,aggr. acceleration
+zenodo_1,Z1-16,451.448,456.355,5,aggr. acceleration,5,aggr. acceleration
+zenodo_1,Z1-17,466.477,473.366,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-18,481.507,487.432,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-19,493.648,497.247,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-20,501.499,509.023,5,aggr. acceleration,5,aggr. acceleration
+zenodo_1,Z1-21,513.276,515.893,4,aggr. braking,0,non-aggressive
+zenodo_1,Z1-22,523.417,530.942,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-23,538.447,544.027,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-24,551.57,559.421,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-25,565.618,574.451,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-26,580.358,583.629,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-27,589.172,594.079,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-28,604.201,609.154,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-29,617.268,623.213,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-30,630.064,632.681,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-31,637.242,642.822,2,aggr. left turn,1,aggr. right turn
+zenodo_1,Z1-32,654.58,659.179,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-33,673.227,678.807,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-34,688.275,693.201,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-35,701.725,703.342,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-36,707.268,715.119,5,aggr. acceleration,5,aggr. acceleration
+zenodo_1,Z1-37,723.952,729.186,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-38,742.58,748.16,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-39,760.554,764.498,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-40,768.0,771.0,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-41,796.903,804.465,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-42,816.813,821.766,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-43,822.901,825.364,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-44,841.085,846.647,6,aggr. left lane change,0,non-aggressive
+zenodo_1,Z1-45,859.078,864.003,3,aggr. right lane change,3,aggr. right lane change
+zenodo_1,Z1-46,873.453,877.052,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-47,889.137,898.334,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-48,903.531,907.802,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-49,949.022,956.219,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-50,982.5,987.296,6,aggr. left lane change,6,aggr. left lane change
+zenodo_1,Z1-51,990.204,995.802,3,aggr. right lane change,6,aggr. left lane change
+zenodo_1,Z1-52,1005.9,1008.5,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-53,1031.46,1034.731,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-54,1102.121,1107.028,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-55,1107.683,1112.281,3,aggr. right lane change,6,aggr. left lane change
+zenodo_1,Z1-56,1124.367,1131.236,5,aggr. acceleration,5,aggr. acceleration
+zenodo_1,Z1-57,1147.266,1151.846,6,aggr. left lane change,6,aggr. left lane change
+zenodo_1,Z1-58,1153.482,1155.444,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-59,1220.872,1227.414,5,aggr. acceleration,5,aggr. acceleration
+zenodo_1,Z1-60,1229.377,1233.303,3,aggr. right lane change,3,aggr. right lane change
+zenodo_1,Z1-61,1241.808,1246.388,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-62,1257.711,1259.474,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-63,1263.399,1271.578,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-64,1276.139,1281.065,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-65,1303.637,1307.89,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-66,1328.499,1334.388,5,aggr. acceleration,5,aggr. acceleration
+zenodo_1,Z1-67,1345.838,1350.436,3,aggr. right lane change,3,aggr. right lane change
+zenodo_1,Z1-68,1416.0,1417.8,4,aggr. braking,4,aggr. braking
+zenodo_1,Z1-69,1441.67,1445.614,1,aggr. right turn,1,aggr. right turn
+zenodo_1,Z1-70,1481.926,1487.161,2,aggr. left turn,2,aggr. left turn
+zenodo_1,Z1-71,1503.844,1510.06,0,non-aggressive,0,non-aggressive
+zenodo_1,Z1-72,1516.603,1523.8,2,aggr. left turn,0,non-aggressive
+zenodo_2,Z2-00,33.914,38.825,1,aggr. right turn,1,aggr. right turn
+zenodo_2,Z2-01,51.783,56.77,2,aggr. left turn,2,aggr. left turn
+zenodo_2,Z2-02,60.468,62.543,4,aggr. braking,4,aggr. braking
+zenodo_2,Z2-03,110.052,114.088,2,aggr. left turn,2,aggr. left turn
+zenodo_2,Z2-04,115.013,118.762,3,aggr. right lane change,3,aggr. right lane change
+zenodo_2,Z2-05,125.91,132.095,5,aggr. acceleration,5,aggr. acceleration
+zenodo_2,Z2-06,139.617,143.054,6,aggr. left lane change,6,aggr. left lane change
+zenodo_2,Z2-07,144.978,149.414,3,aggr. right lane change,3,aggr. right lane change
+zenodo_2,Z2-08,167.859,169.75,6,aggr. left lane change,6,aggr. left lane change
+zenodo_2,Z2-09,175.218,179.792,3,aggr. right lane change,5,aggr. acceleration
+zenodo_2,Z2-10,193.362,202.785,2,aggr. left turn,2,aggr. left turn
+zenodo_2,Z2-11,208.8,212.781,2,aggr. left turn,2,aggr. left turn
+zenodo_2,Z2-12,226.39,229.551,0,non-aggressive,0,non-aggressive
+zenodo_2,Z2-13,230.75,239.899,6,aggr. left lane change,3,aggr. right lane change
+zenodo_2,Z2-14,248.657,252.369,5,aggr. acceleration,5,aggr. acceleration
+zenodo_2,Z2-15,255.08,260.104,3,aggr. right lane change,3,aggr. right lane change
+zenodo_2,Z2-16,271.675,275.0,6,aggr. left lane change,6,aggr. left lane change
+zenodo_2,Z2-17,280.684,284.571,3,aggr. right lane change,3,aggr. right lane change
+zenodo_2,Z2-18,293.055,295.942,1,aggr. right turn,1,aggr. right turn
+zenodo_2,Z2-19,301.303,305.701,1,aggr. right turn,1,aggr. right turn
+zenodo_2,Z2-20,319.4,321.234,4,aggr. braking,4,aggr. braking
+zenodo_2,Z2-21,328.656,336.491,5,aggr. acceleration,5,aggr. acceleration
+zenodo_2,Z2-22,350.924,354.498,0,non-aggressive,0,non-aggressive
+zenodo_2,Z2-23,368.381,372.642,0,non-aggressive,0,non-aggressive
+zenodo_2,Z2-24,431.198,436.147,1,aggr. right turn,1,aggr. right turn
+zenodo_2,Z2-25,445.393,446.731,4,aggr. braking,4,aggr. braking
+zenodo_2,Z2-26,468.136,473.26,1,aggr. right turn,1,aggr. right turn
+zenodo_2,Z2-27,479.583,485.356,5,aggr. acceleration,5,aggr. acceleration
+zenodo_2,Z2-28,490.0,491.816,4,aggr. braking,4,aggr. braking
+zenodo_2,Z2-29,498.414,505.05,0,non-aggressive,0,non-aggressive
+zenodo_2,Z2-30,515.8,517.795,4,aggr. braking,4,aggr. braking
+zenodo_2,Z2-31,521.781,525.08,5,aggr. acceleration,5,aggr. acceleration
+zenodo_2,Z2-32,531.0,532.503,4,aggr. braking,4,aggr. braking
+zenodo_2,Z2-33,554.358,559.994,5,aggr. acceleration,5,aggr. acceleration
+zenodo_2,Z2-34,569.0,570.99,4,aggr. braking,4,aggr. braking
+zenodo_2,Z2-35,578.7,583.086,2,aggr. left turn,2,aggr. left turn
+zenodo_2,Z2-36,595.007,598.719,1,aggr. right turn,1,aggr. right turn
+zenodo_2,Z2-37,615.389,619.138,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-00,14.312,19.275,0,non-aggressive,3,aggr. right lane change
+zenodo_3,Z3-01,34.72,39.246,1,aggr. right turn,1,aggr. right turn
+zenodo_3,Z3-02,72.423,76.893,0,non-aggressive,0,non-aggressive
+zenodo_3,Z3-03,145.282,149.333,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-04,169.371,174.825,5,aggr. acceleration,5,aggr. acceleration
+zenodo_3,Z3-05,182.194,185.201,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-06,189.081,192.762,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-07,206.362,209.396,0,non-aggressive,0,non-aggressive
+zenodo_3,Z3-08,226.0,229.94,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-09,287.93,291.4,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-10,335.65,340.275,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-11,345.369,350.117,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-12,365.603,369.064,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-13,380.49,384.098,0,non-aggressive,0,non-aggressive
+zenodo_3,Z3-14,414.831,418.604,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-15,430.932,434.679,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-16,438.042,441.15,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-17,457.055,461.459,5,aggr. acceleration,0,non-aggressive
+zenodo_3,Z3-18,464.478,468.415,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-19,484.819,488.115,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-20,496.576,499.803,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-21,519.374,522.7,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-22,529.109,532.734,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-23,551.091,553.769,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-24,621.488,626.975,1,aggr. right turn,1,aggr. right turn
+zenodo_3,Z3-25,637.319,643.543,1,aggr. right turn,1,aggr. right turn
+zenodo_3,Z3-26,658.66,662.391,1,aggr. right turn,1,aggr. right turn
+zenodo_3,Z3-27,668.953,673.751,5,aggr. acceleration,5,aggr. acceleration
+zenodo_3,Z3-28,685.316,687.859,0,non-aggressive,0,non-aggressive
+zenodo_3,Z3-29,725.588,730.108,1,aggr. right turn,1,aggr. right turn
+zenodo_3,Z3-30,749.0,752.982,1,aggr. right turn,1,aggr. right turn
+zenodo_3,Z3-31,819.828,823.781,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-32,825.283,828.948,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-33,863.591,866.944,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-34,877.037,880.252,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-35,891.104,893.851,6,aggr. left lane change,3,aggr. right lane change
+zenodo_3,Z3-36,911.362,915.0,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-37,922.681,925.893,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-38,942.94,947.18,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-39,955.079,957.868,0,non-aggressive,0,non-aggressive
+zenodo_3,Z3-40,960.0,963.0,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-41,988.256,992.767,0,non-aggressive,0,non-aggressive
+zenodo_3,Z3-42,1022.13,1024.798,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-43,1070.153,1074.131,5,aggr. acceleration,5,aggr. acceleration
+zenodo_3,Z3-44,1077.824,1081.241,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-45,1083.44,1086.434,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-46,1095.907,1099.244,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-47,1159.021,1163.45,5,aggr. acceleration,5,aggr. acceleration
+zenodo_3,Z3-48,1195.725,1203.312,0,non-aggressive,2,aggr. left turn
+zenodo_3,Z3-49,1223.407,1227.261,0,non-aggressive,2,aggr. left turn
+zenodo_3,Z3-50,1243.624,1246.577,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-51,1311.332,1314.695,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-52,1321.0,1325.168,6,aggr. left lane change,6,aggr. left lane change
+zenodo_3,Z3-53,1341.827,1345.37,3,aggr. right lane change,3,aggr. right lane change
+zenodo_3,Z3-54,1386.585,1389.62,1,aggr. right turn,1,aggr. right turn
+zenodo_3,Z3-55,1395.673,1399.352,1,aggr. right turn,1,aggr. right turn
+zenodo_3,Z3-56,1454.538,1459.5,0,non-aggressive,2,aggr. left turn
+zenodo_3,Z3-57,1465.488,1470.04,5,aggr. acceleration,5,aggr. acceleration

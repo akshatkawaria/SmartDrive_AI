@@ -1,0 +1,74 @@
+{
+  "user_copy_dir": "data\\raw\\nazirkar",
+  "files": {
+    "1_20210317_184512.csv": {
+      "user_copy_sha256": "ed133ae893a10530f447c58067dcbfeaa888945632aa4f328935a3ae76e52c37",
+      "mendeley_sha256": "ed133ae893a10530f447c58067dcbfeaa888945632aa4f328935a3ae76e52c37",
+      "user_copy_matches_mendeley": true,
+      "canonical_copy_present": false,
+      "canonical_matches_user": null,
+      "size_bytes": 901926
+    },
+    "2_20210317_171452.csv": {
+      "user_copy_sha256": "c5d6b1a7d299cf0aa8f6052cbd12b0a0ae6a36dec2578c40cb95f566ee3ab0fd",
+      "mendeley_sha256": "c5d6b1a7d299cf0aa8f6052cbd12b0a0ae6a36dec2578c40cb95f566ee3ab0fd",
+      "user_copy_matches_mendeley": true,
+      "canonical_copy_present": false,
+      "canonical_matches_user": null,
+      "size_bytes": 1033887
+    },
+    "3_FinalDatasetCsv.csv": {
+      "user_copy_sha256": "47f2065e43f02d7721b96efa1052cbdeeee098730f004423a153232523d7f8aa",
+      "mendeley_sha256": "47f2065e43f02d7721b96efa1052cbdeeee098730f004423a153232523d7f8aa",
+      "user_copy_matches_mendeley": true,
+      "canonical_copy_present": false,
+      "canonical_matches_user": null,
+      "size_bytes": 1025776
+    }
+  },
+  "user_copy_identical_to_mendeley": true,
+  "canonical_folder_has_csvs": false,
+  "recomputed": {
+    "rows_per_file": {
+      "2_20210317_171452.csv": 7603,
+      "1_20210317_184512.csv": 6646
+    },
+    "rows_per_label": {
+      "Normal": 5805,
+      "Aggressive": 8444
+    },
+    "share_per_label": {
+      "Normal": 0.40739701031651343,
+      "Aggressive": 0.5926029896834866
+    },
+    "segments_per_label": {
+      "Normal": 9,
+      "Aggressive": 8
+    },
+    "labels_alternate_strictly_within_each_trip": true,
+    "time_share_stationary": {
+      "Normal": 0.7189430336307481,
+      "Aggressive": 0.03781611912077523
+    },
+    "rows_below_1_mps": {
+      "Normal": 0.7576227390180879,
+      "Aggressive": 0.049621032685930835
+    },
+    "rule_speed_gt_1mps_is_aggressive_row_accuracy": 0.871850656186399,
+    "windows_10s": 259,
+    "moving_windows_per_label": {
+      "Normal": 19,
+      "Aggressive": 146
+    },
+    "window_speed_auc": 0.9409891345073061
+  },
+  "matches_stored_audit": {
+    "segment_table_max_abs_difference": 0.000498160622710575,
+    "segment_table_matches_to_stored_rounding": true,
+    "stationary_share_normal_matches": true,
+    "windows_match": true,
+    "moving_windows_match": true,
+    "speed_auc_matches": true
+  },
+  "conclusion": "The user's copy is byte-identical to the Mendeley release audited in v1; every recomputed audit number matches. The labels still encode stationary vs moving, so the dataset stays retired for v2."
+}
