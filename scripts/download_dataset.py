@@ -8,6 +8,10 @@
 * ferreira: Ferreira Júnior et al. (2017) driver-behaviour event dataset (PLoS ONE), cloned from
   https://github.com/jair-jr/driverBehaviorDataset at a pinned commit (no licence file: analysis only).
 
+* zenodo_events: Escottá, Á. T. & Beccaro, W. (2022), *Driving Events Dataset: a smartphone inertial
+  measurement unit for driving events* v1, https://doi.org/10.5281/zenodo.6570972 (CC BY 4.0). One
+  driver, three trips, 169 labelled events; saved to data/raw/driving_events_zenodo. The MD5 of every
+  file is checked against the values pinned below (as published by Zenodo).
 * field (default): Wawage, P. & Deshpande, Y. (2022), *Driver Behavior Detection Using
   Smartphone - Dataset* v2, https://data.mendeley.com/datasets/9vr83n7z5j/2. RAR archives,
   extracted to data/raw/extracted. Needs a RAR tool: `unar` (apt: unar) or `7z` (apt: p7zip-full).
@@ -17,7 +21,7 @@
 
 Every file is checked against the SHA-256 published by Mendeley's public API. Requires `curl`.
 
-Usage:  python scripts/download_dataset.py [--dataset uah|ferreira|field|labelled|all] [--accept-uah-licence]
+Usage:  python scripts/download_dataset.py [--dataset uah|ferreira|zenodo_events|field|labelled|all] [--accept-uah-licence]
 """
 from __future__ import annotations
 
@@ -36,6 +40,17 @@ UAH_SHA256 = "ebb4b59c2913a6ef62d4f578a2792b310fe970a5d84c489092f06deeb57f3884"
 UAH_SIZE = 3_504_996_940
 FERREIRA_REPO = "https://github.com/jair-jr/driverBehaviorDataset"
 FERREIRA_COMMIT = "b65118d794432a559932a4f58b9b6dd612f0bb22"
+ZENODO_RECORD = "6570972"
+ZENODO_MD5 = {   # Zenodo record 6570972 (v1, 2022-05-22); the notebook is the authors' extraction example
+    "Gyroscope_1.csv": "cb8da9ceb9390a7c1643a64bb33a7dab", "Gyroscope_2.csv": "4d89e89793faa72d9d31533e80ea0200",
+    "Gyroscope_3.csv": "8247d49fdde70254a493383861ae2343",
+    "Linear_Acceleration_1.csv": "827d8dad5372fb010f021389eca42301",
+    "Linear_Acceleration_2.csv": "0da0764a9c515a572bd8862fccc702af",
+    "Linear_Acceleration_3.csv": "a9b6e5afeb9e9a5b77c9141a3dd68942",
+    "Labeled_events_1.csv": "1eb2f1fc6de961cd366a5470f18ab731", "Labeled_events_2.csv": "234b1209a1e3585bdc2fc9f6935228e0",
+    "Labeled_events_3.csv": "19f84699e6690b078a92d49e0899144d",
+    "Events_Extract_and_Visualization.ipynb": "d9200fa2fa90a1914a908acea6ecf2da",
+}
 
 
 def files_api(dataset_id: str, version: int) -> str:
@@ -134,6 +149,28 @@ def download_uah(dest: Path, accepted: bool) -> None:
     print(f"ok  UAH-DriveSet extracted (without videos) to {out}")
 
 
+def md5(path: Path) -> str:
+    h = hashlib.md5()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def download_zenodo_events(dest: Path) -> None:
+    out = dest / "driving_events_zenodo"
+    out.mkdir(parents=True, exist_ok=True)
+    for name, digest in ZENODO_MD5.items():
+        path = out / name
+        if not (path.exists() and md5(path) == digest):
+            print(f"downloading {name}")
+            fetch(f"https://zenodo.org/api/records/{ZENODO_RECORD}/files/{name}/content", path)
+        if md5(path) != digest:
+            sys.exit(f"MD5 mismatch for {name}")
+        print(f"ok  {name}")
+    print(f"{len(ZENODO_MD5)} files verified in {out}")
+
+
 def download_ferreira(dest: Path) -> None:
     out = dest / "ferreira_2017"
     tmp = dest / "_ferreira_repo"
@@ -148,7 +185,7 @@ def download_ferreira(dest: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", choices=["uah", "ferreira", "field", "labelled", "all"], default="all")
+    ap.add_argument("--dataset", choices=["uah", "ferreira", "zenodo_events", "field", "labelled", "all"], default="all")
     ap.add_argument("--dest", default="data/raw", type=Path)
     ap.add_argument("--accept-uah-licence", action="store_true",
                     help="confirm you read and accept the UAH-DriveSet licence")
@@ -157,6 +194,8 @@ def main() -> None:
         download_uah(args.dest, args.accept_uah_licence)
     if args.dataset in ("ferreira", "all"):
         download_ferreira(args.dest)
+    if args.dataset in ("zenodo_events", "all"):
+        download_zenodo_events(args.dest)
     if args.dataset in ("labelled", "all"):
         download_labelled(args.dest)
     if args.dataset in ("field", "all"):
