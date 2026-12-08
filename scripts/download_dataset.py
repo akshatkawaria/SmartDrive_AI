@@ -27,6 +27,7 @@ import json
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 DATASETS = {"field": ("9vr83n7z5j", 2), "labelled": ("5stn873wft", 1)}
@@ -53,7 +54,12 @@ def fetch(url: str, dest: Path) -> None:
     """Download with curl (follows Mendeley's redirect to its file store)."""
     if not shutil.which("curl"):
         sys.exit("curl is required to download the dataset.")
-    subprocess.run(["curl", "-sSfL", "--retry", "3", "-m", "600", "-o", str(dest), url], check=True)
+    subprocess.run(["curl", *_progress(), "-SfL", "--retry", "3", "-m", "600", "-o", str(dest), url], check=True)
+
+
+def _progress() -> list[str]:
+    """curl's progress meter (percent done, size, speed, time left) in a terminal; silent otherwise."""
+    return [] if sys.stderr.isatty() else ["-s"]
 
 
 def extract(archive: Path, out_dir: Path) -> None:
@@ -113,11 +119,18 @@ def download_uah(dest: Path, accepted: bool) -> None:
     z = out / "UAH-DRIVESET-v1.zip"
     if not (z.exists() and z.stat().st_size == UAH_SIZE and sha256(z) == UAH_SHA256):
         print("downloading UAH-DRIVESET-v1.zip (3.5 GB)")
-        subprocess.run(["curl", "-sSf", "--retry", "3", "-X", "POST", "-d", "submit=Download+file",
+        subprocess.run(["curl", *_progress(), "-Sf", "--retry", "3", "-X", "POST", "-d", "submit=Download+file",
                         "-o", str(z), UAH_URL], check=True)
+    print("verifying checksum (takes a minute for 3.5 GB) ...")
     if sha256(z) != UAH_SHA256:
         sys.exit("SHA-256 mismatch for UAH-DRIVESET-v1.zip (the server copy may have changed)")
-    subprocess.run(["unzip", "-q", "-o", str(z), "-x", "*.mp4", "*~", "-d", str(out)], check=True)
+    with zipfile.ZipFile(z) as zf:                    # Python's zip support: no `unzip` needed (e.g. on Windows)
+        members = [m for m in zf.namelist() if not m.endswith((".mp4", "~"))]
+        for i, m in enumerate(members, 1):
+            zf.extract(m, out)
+            if i % 100 == 0 or i == len(members):
+                print(f"\rextracting {i}/{len(members)} files", end="", flush=True)
+        print()
     print(f"ok  UAH-DriveSet extracted (without videos) to {out}")
 
 
