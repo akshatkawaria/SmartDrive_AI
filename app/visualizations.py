@@ -26,8 +26,8 @@ CONFIG = {"displaylogo": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"
 
 def _layout(fig: go.Figure, title: str | None = None, height: int = 340, **kw) -> go.Figure:
     fig.update_layout(
-        title=dict(text=title, x=0.015, y=0.97, yanchor="top", yref="container", font=dict(size=14, color=TEXT))
-        if title else None,
+        # an explicit empty title: with plotly 7, title=None makes the browser draw the word "undefined"
+        title=dict(text=title or "", x=0.015, y=0.97, yanchor="top", yref="container", font=dict(size=14, color=TEXT)),
         template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", height=height,
         margin=dict(l=52, r=20, t=58 if title else 22, b=40), font=dict(color=TEXT, size=12, family=FONT),
         hoverlabel=dict(bgcolor=PANEL_HI, bordercolor=BORDER, font=dict(family=FONT, color=TEXT)),
