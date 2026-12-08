@@ -280,10 +280,9 @@ def page_replay() -> None:
         with tabs[0]:
             _chart(viz.replay_figure(res.signals, win, route, events))
         with tabs[1]:
-            st.caption("Map tiles © CARTO / OpenStreetMap contributors are loaded by your browser from the internet, so the map "
-                       "is off until you switch it on. GPS is shown for context only and is never a model input.")
-            if st.toggle("Load street map"):
-                _chart(viz.route_map(route, win, events))
+            _chart(viz.route_map(route, win, events))
+            st.caption("Map tiles © CARTO / OpenStreetMap contributors, loaded by your browser from the internet. "
+                       "GPS is shown for context only and is never a model input.")
 
     th.section("Event markers", "threshold rules on the model's motion signals, not model predictions", th.tag("rule"))
     if len(events) == 0:
