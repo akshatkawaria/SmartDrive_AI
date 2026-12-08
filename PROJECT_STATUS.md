@@ -47,7 +47,7 @@ The results were re-derived independently, and a label-permutation test was run 
 | 10 | Nazirkar user copy: label distribution and leakage re-checked | ✅ | `scripts/recheck_nazirkar.py` → `reports/legacy_nazirkar/nazirkar_recheck.json`; dataset documentation §3.7; notebook 03 §6 |
 | – | Full test suite after modifications | ✅ | **107 passed, 1 skipped** (`python -m pytest`, 2026-12-09; skipped: Wawage field data not downloaded on this machine) |
 | – | Independent check of capabilities and limitations | ✅ | `reports/v2/independent_check.json`: exact metric match; from-scratch LODO 0.837; trip-label permutation null macro-F1 mean 0.43 / max 0.63, real model above all 20 permutations; no speed feature in the bundle |
-| – | Version control | ⚠️ | committed on `claude/dazzling-thompson-2w1jzk`; **push blocked (HTTP 403, read-only GitHub access)**, see below |
+| – | Version control | ✅ | committed and pushed to `claude/dazzling-thompson-2w1jzk` (push works again, 2026-12-09) |
 
 ## Phase log
 
@@ -79,6 +79,5 @@ The results were re-derived independently, and a label-permutation test was run 
 
 ## Action needed from the team
 
-- **GitHub write access.** Pushes to `akshatkawaria/SmartDrive_AI` fail with HTTP 403 because the connected GitHub account has read-only permission. Reconnect GitHub with write access at https://claude.ai/connect-github and install the Claude GitHub App on the repository; then the local commits can be pushed.
 - **UAH-DriveSet is not in the repository** (licence). To retrain, or to analyse UAH trips in the app, each user downloads it with `python scripts/download_dataset.py --dataset uah --accept-uah-licence` and accepts the non-commercial terms.
 - Replace "Student 1 / Student 2" with your names in `reports/final_report.md`, the slides (`scripts/build_presentation.py`, then rebuild and run `scripts/export_slides_outline.py`) and `README.md`.
