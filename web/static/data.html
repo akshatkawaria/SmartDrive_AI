@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data: SmartDrive AI</title>
+<meta name="description" content="The five datasets behind SmartDrive AI, what each was used for, their licences and the data-quality checks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght,CRSV,SHRP@200..500,0,0..100&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/site.css">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="container nav__in">
+    <a class="wordmark" href="/" aria-label="SmartDrive AI, home"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="4" cy="15" r="1.6"/><circle cx="8" cy="11" r="1.6"/><circle cx="12" cy="13" r="1.6"/><circle class="on" cx="16" cy="7" r="1.9"/><circle cx="19" cy="10" r="1.6"/></svg><span>SmartDrive AI</span></a>
+    <ul class="nav__links">
+      <li><a href="/analyse">Analyse a trip</a></li>
+      <li><a href="/evaluation">Evaluation</a></li>
+      <li><a href="/data">Data</a></li>
+    </ul>
+  </div>
+</header>
+
+<main id="main" class="container screen">
+  <div class="screen__head"><div><h1>Data</h1><p>Five datasets, verified from the files, never pooled.</p></div></div>
+  <div id="view" aria-live="polite"><div class="skeleton skeleton--row" aria-hidden="true"></div><div class="skeleton skeleton--chart" aria-hidden="true"></div></div>
+  <noscript><p class="note">This page draws its figures with JavaScript. The same numbers are in <code>reports/v2/analysis_results.json</code> and at <a href="/api/data">/api/data</a>.</p></noscript>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <p data-disclaimer>SmartDrive AI is an academic prototype trained on UAH-DriveSet. It does not predict accidents.</p>
+    <div class="footer__base"><span>SmartDrive AI</span><span><a href="/api/docs">API</a></span></div>
+  </div>
+</footer>
+<script type="module" src="/static/data.js"></script>
+</body>
+</html>

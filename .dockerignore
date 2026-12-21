@@ -1,0 +1,25 @@
+# Keep the build context to what the website serves
+.git
+.github
+.hallmark
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+notebooks
+tests
+scripts
+data/raw
+data/processed
+data/features
+reports/figures
+reports/presentation
+reports/submission
+reports/v2/figures
+reports/zenodo_events/figures
+reports/legacy_nazirkar/figures
+reports/**/*.pdf
+reports/**/*.pptx
+reports/**/*.docx
+*.md
+!data/demo/README.md

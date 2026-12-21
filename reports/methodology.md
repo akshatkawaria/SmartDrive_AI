@@ -221,8 +221,7 @@ python scripts/recheck_nazirkar.py      # re-check of a user-supplied Nazirkar c
 python scripts/build_notebooks.py       # notebooks 01-07 (executed)
 python scripts/build_presentation.py && python scripts/export_slides_outline.py
 python -m pytest                        # test suite
-streamlit run app/dashboard.py
-node scripts/screenshot_app.js          # app screenshots (app running on port 8599)
+uvicorn web.server:app --port 8000      # website (or: docker compose up --build)
 ```
 
 ## 16. Separate experiment: 7-class driving events (Zenodo Driving Events Dataset)

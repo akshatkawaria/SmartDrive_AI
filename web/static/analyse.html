@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyse a trip: SmartDrive AI</title>
+<meta name="description" content="Run a phone recording of a trip through the SmartDrive AI training pipeline and see each 60 second window's prediction.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght,CRSV,SHRP@200..500,0,0..100&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/site.css">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="container nav__in">
+    <a class="wordmark" href="/" aria-label="SmartDrive AI, home"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="4" cy="15" r="1.6"/><circle cx="8" cy="11" r="1.6"/><circle cx="12" cy="13" r="1.6"/><circle class="on" cx="16" cy="7" r="1.9"/><circle cx="19" cy="10" r="1.6"/></svg><span>SmartDrive AI</span></a>
+    <ul class="nav__links">
+      <li><a href="/analyse">Analyse a trip</a></li>
+      <li><a href="/evaluation">Evaluation</a></li>
+      <li><a href="/data">Data</a></li>
+    </ul>
+  </div>
+</header>
+
+<main id="main" class="container screen">
+  <div class="screen__head">
+    <div>
+      <h1>Analyse a trip</h1>
+      <p>Processed by the code used in training. Nothing is stored.</p>
+    </div>
+    <span class="chip" id="model-chip">Model loading</span>
+  </div>
+
+  <div class="grid-21">
+    <form class="form" id="form" novalidate>
+      <fieldset class="field">
+        <legend>Source</legend>
+        <div class="seg" id="sources">
+          <input type="radio" name="source" id="src-demo" value="demo" checked><label for="src-demo">Demo trip</label>
+          <input type="radio" name="source" id="src-uah" value="uah"><label for="src-uah" id="lbl-uah">UAH-DriveSet trip</label>
+          <input type="radio" name="source" id="src-csv" value="csv"><label for="src-csv">Single CSV</label>
+          <input type="radio" name="source" id="src-pair" value="pair"><label for="src-pair">Sensor Record pair</label>
+        </div>
+      </fieldset>
+
+      <div class="field" data-for="demo">
+        <label for="demo">Demo trip</label>
+        <select class="input" id="demo" name="demo"></select>
+        <p class="help">Wawage 2022 field recordings (CC BY 4.0): unlabelled, short urban trips.</p>
+      </div>
+      <div class="field" data-for="uah" hidden>
+        <label for="uah">Trip, with the instructed behaviour in its name</label>
+        <select class="input" id="uah" name="uah"></select>
+        <p class="help">Your licensed local copy. Includes GPS, so the route is drawn.</p>
+      </div>
+      <div class="field" data-for="csv" hidden>
+        <label for="file">Trip CSV</label>
+        <input class="input" type="file" id="file" name="file" accept=".csv,.txt">
+      </div>
+      <div class="grid-2" data-for="pair" hidden>
+        <div class="field"><label for="acc_file">Accelerometer.csv</label><input class="input" type="file" id="acc_file" name="acc_file" accept=".csv"></div>
+        <div class="field"><label for="gyro_file">Gyroscope.csv</label><input class="input" type="file" id="gyro_file" name="gyro_file" accept=".csv"></div>
+      </div>
+
+      <details class="more">
+        <summary>Input settings</summary>
+        <div class="grid-2" style="padding-bottom: var(--space-md)">
+          <fieldset class="field"><legend>Gyroscope unit</legend>
+            <div class="seg"><input type="radio" name="gyro_unit" id="g-rad" value="rad/s" checked><label for="g-rad">rad/s</label><input type="radio" name="gyro_unit" id="g-deg" value="deg/s"><label for="g-deg">deg/s</label></div>
+          </fieldset>
+          <fieldset class="field"><legend>Accelerometer</legend>
+            <div class="seg"><input type="radio" name="accel" id="a-auto" value="auto" checked><label for="a-auto">auto</label><input type="radio" name="accel" id="a-raw" value="raw"><label for="a-raw">raw</label><input type="radio" name="accel" id="a-lin" value="linear"><label for="a-lin">linear</label></div>
+            <p class="help">Auto detects gravity from the median magnitude (8 to 11.8 m/s² means raw). Linear-only input is refused.</p>
+          </fieldset>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button class="btn" type="submit" id="go">Analyse trip</button>
+      </div>
+      <p class="help" id="status" aria-live="polite"></p>
+    </form>
+
+    <aside>
+      <h2 class="small" style="font-size: var(--text-sm); font-weight: 400; color: var(--color-ink-2); letter-spacing: 0; margin-bottom: var(--space-sm)">What a recording needs</h2>
+      <ul class="req">
+        <li>Raw accelerometer, <b>including gravity</b>, in m/s²</li>
+        <li>Gyroscope in rad/s or °/s</li>
+        <li>At least 60 s without gaps; several minutes is better</li>
+        <li>About 10 Hz or faster</li>
+        <li>Phone fixed in a mount</li>
+      </ul>
+      <p class="help" style="margin-top: var(--space-md)">Columns <code>time_s, acc_x, acc_y, acc_z, gyro_x, gyro_y, gyro_z</code> (aliases such as <code>t, ax, gx</code> work), or an <code>Accelerometer.csv</code> and <code>Gyroscope.csv</code> pair.</p>
+    </aside>
+  </div>
+
+  <div id="result" aria-live="polite"></div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <p data-disclaimer>SmartDrive AI is an academic prototype trained on UAH-DriveSet. It does not predict accidents.</p>
+    <div class="footer__base"><span>SmartDrive AI</span><span><a href="/api/docs">API</a></span></div>
+  </div>
+</footer>
+<script type="module" src="/static/analyse.js"></script>
+</body>
+</html>

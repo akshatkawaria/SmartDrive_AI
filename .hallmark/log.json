@@ -1,0 +1,29 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "Stage landing over app screens",
+  "theme": "vantage",
+  "axes": "dark/grotesk-sans/chromatic-lime",
+  "hero": "Stage",
+  "nav": "edge-aligned top bar",
+  "footer": "mast",
+  "imagery": "product",
+  "photos": [],
+  "entry": "/",
+  "fingerprint": "vantage-terrain-steel-stage",
+  "sections": [
+   "hero cloud",
+   "measured figure + comparison",
+   "section cut",
+   "pipeline panels",
+   "limits",
+   "footer"
+  ],
+  "signature": "real demo trip vibration as point-cloud terrain swept by the 60 s window",
+  "waived": [],
+  "prompt": "research tool: classify driving behaviour from smartphone sensors, with held-out evaluation and a visually appealing landing page",
+  "date": "2026-12-21"
+ }
+]

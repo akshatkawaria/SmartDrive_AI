@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartDrive AI: driving behaviour from phone sensors</title>
+<meta name="description" content="SmartDrive AI reads a phone's accelerometer and gyroscope and classifies a drive as normal or aggressive, validated on drivers the model never saw.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght,CRSV,SHRP@200..500,0,0..100&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/site.css">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="container nav__in">
+    <a class="wordmark" href="/" aria-label="SmartDrive AI, home"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="4" cy="15" r="1.6"/><circle cx="8" cy="11" r="1.6"/><circle cx="12" cy="13" r="1.6"/><circle class="on" cx="16" cy="7" r="1.9"/><circle cx="19" cy="10" r="1.6"/></svg><span>SmartDrive AI</span></a>
+    <ul class="nav__links">
+      <li><a href="/analyse">Analyse a trip</a></li>
+      <li><a href="/evaluation">Evaluation</a></li>
+      <li><a href="/data">Data</a></li>
+    </ul>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero__grid">
+      <div class="hero__copy">
+        <h1 id="hero-title">Read the drive from the phone.</h1>
+        <p class="lead">Normal or aggressive, from phone motion, checked on drivers it never saw.</p>
+        <div class="actions">
+          <a class="btn" href="/analyse">Analyse a trip</a>
+          <a class="btn btn--line" href="/evaluation">See the evaluation</a>
+        </div>
+      </div>
+      <figure class="hero__stage" id="cloud" aria-label="A real demo trip drawn as points: time across, frequency in depth, vibration energy as height">
+        <canvas aria-hidden="true"></canvas>
+        <div class="callout" data-callout="peak" aria-hidden="true"><span class="num"></span><span class="what"></span></div>
+        <div class="callout callout--found" data-callout="found" aria-hidden="true"><span class="num"></span><span class="what"></span></div>
+        <figcaption class="hero__cap">Wawage Driver-6, 3 minutes at 25 Hz: time across, frequency in depth, vibration as height. Lime is what the model read as aggressive.</figcaption>
+        <noscript><p class="noscript-note">The point cloud needs JavaScript. The figures below do not.</p></noscript>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section container" aria-labelledby="held-title">
+    <div class="split">
+      <div class="measured ticks">
+        <h2 id="held-title" class="visually-hidden">Validated on unseen drivers</h2>
+        <span class="measured__value" data-f="macro_f1">0.832</span>
+        <span class="measured__label">macro-F1 on drivers held out of training</span>
+        <span class="measured__tol" data-f="tolerance">per driver 0.70 to 0.90, six drivers, nested leave-one-driver-out</span>
+      </div>
+      <div>
+        <div class="section__head">
+          <h2>Checked against what it could be cheating with.</h2>
+          <p>Every row is scored on a driver the model never saw. Speed alone, a single threshold and a constant guess all fall short.</p>
+        </div>
+        <div id="compare" aria-live="polite"><div class="skeleton skeleton--row" aria-hidden="true"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container" aria-labelledby="cut-title">
+    <div class="section__head">
+      <h2 id="cut-title">One trip, read a minute at a time.</h2>
+      <p id="cut-sub">Horizontal acceleration of the same trip, cut into 60 s windows with 50 % overlap. Each window gets a probability; the trip takes their mean.</p>
+    </div>
+    <div class="cut" id="cut"><div class="skeleton skeleton--chart" aria-hidden="true"></div></div>
+    <div class="cut__legend"><span class="key"><i class="line"></i>horizontal acceleration, m/s²</span><span class="key"><i class="found"></i>window read as aggressive</span><span class="key"><i class="normal"></i>read as normal</span><span class="key"><i class="out"></i>outside the training range</span></div>
+  </section>
+
+  <section class="section container" aria-labelledby="how-title">
+    <div class="section__head">
+      <h2 id="how-title">The same code trains it and reads your trip.</h2>
+    </div>
+    <ol class="steps">
+      <li><span class="n">1</span><h3>Validate</h3><p>Columns, timestamps, sampling rate.</p></li>
+      <li><span class="n">2</span><h3>Resample</h3><p>Clean, synchronise, 10 Hz grid.</p></li>
+      <li><span class="n">3</span><h3>Remove gravity</h3><p>0.05 Hz estimate, any phone orientation.</p></li>
+      <li><span class="n">4</span><h3>Classify</h3><p>17 motion features per window, RBF-SVM.</p></li>
+    </ol>
+  </section>
+
+  <section class="section container" aria-labelledby="limits-title">
+    <div class="split">
+      <div class="section__head">
+        <h2 id="limits-title">What it cannot tell you.</h2>
+        <p>Read these before you read a verdict.</p>
+      </div>
+      <ul class="limits">
+        <li><b>Six drivers.</b> Driver D1's mild aggression is mostly missed.</li>
+        <li><b>Motorway and secondary roads only.</b> Urban manoeuvres do not transfer; such trips are flagged.</li>
+        <li><b>Trip-level labels.</b> Calm stretches of an aggressive trip count as aggressive.</li>
+        <li><b>No drowsiness, no accident risk.</b> The risk index is experimental.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div>
+        <div class="footer__mast">SmartDrive AI</div>
+        <p data-disclaimer>SmartDrive AI is an academic prototype trained on UAH-DriveSet. It does not predict accidents.</p>
+      </div>
+      <div>
+        <h2>Pages</h2>
+        <ul><li><a href="/analyse">Analyse a trip</a></li><li><a href="/evaluation">Evaluation</a></li><li><a href="/data">Data</a></li><li><a href="/api/docs">API</a></li></ul>
+      </div>
+      <div>
+        <h2>Run it yourself</h2>
+        <pre>docker compose up --build</pre>
+      </div>
+    </div>
+    <div class="footer__base"><span>AIML Engineering Laboratory, domain: automobiles</span><span>Demo trip: Wawage &amp; Deshpande (2022), doi:10.17632/9vr83n7z5j.2, CC BY 4.0</span></div>
+  </div>
+</footer>
+
+<script type="module" src="/static/landing.js"></script>
+</body>
+</html>

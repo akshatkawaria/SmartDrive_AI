@@ -1,0 +1,10 @@
+services:
+  web:
+    build: .
+    image: smartdrive-ai:latest
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    # Optional: mount a licensed local UAH-DriveSet copy to analyse its trips (never baked into the image)
+    # volumes:
+    #   - ./data/raw/uah_driveset:/app/data/raw/uah_driveset:ro

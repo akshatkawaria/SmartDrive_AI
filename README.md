@@ -3,9 +3,9 @@
 **Smartphone-based driving behaviour classification, validated on unseen drivers, with an experimental risk index.**
 AIML Engineering Laboratory project · Domain: Automobiles
 
-SmartDrive AI takes a phone's accelerometer and gyroscope recording of a trip, validates and cleans it, and computes **orientation-invariant motion signals**. These are horizontal and vertical acceleration, horizontal jerk, yaw rate and total rotation. It classifies 60-second windows as **Normal** or **Aggressive** and gives a trip verdict: Aggressive if the mean window probability is ≥ 0.5. The **experimental**, time-based risk index is shown separately from that validated verdict. An 8-page Streamlit dashboard and a command-line tool run the same code as training.
+SmartDrive AI takes a phone's accelerometer and gyroscope recording of a trip, validates and cleans it, and computes **orientation-invariant motion signals**. These are horizontal and vertical acceleration, horizontal jerk, yaw rate and total rotation. It classifies 60-second windows as **Normal** or **Aggressive** and gives a trip verdict: Aggressive if the mean window probability is ≥ 0.5. The **experimental**, time-based risk index is shown separately from that validated verdict. A website (FastAPI API plus a hand-built front end, shipped as a Docker image) and a command-line tool run the same code as training.
 
-![Dashboard](reports/figures/app/1_overview.png)
+![Website](docs/website.png)
 
 ## Key results (pipeline v2, held-out drivers)
 
@@ -59,11 +59,23 @@ Python 3.11+ (tested on 3.13).
 pip install -r requirements.txt
 ```
 
-Run the dashboard. The trained model and the Wawage demo trips are included; the UAH trip analysis needs your own licensed copy.
+Run the website with Docker, then open http://localhost:8000. The trained model, the saved reports and the Wawage demo trips are baked into the image; the UAH trip analysis needs your own licensed copy (mount it as shown in `docker-compose.yml`).
 
 ```bash
-streamlit run app/dashboard.py
+docker compose up --build
 ```
+
+Or without Docker:
+
+```bash
+pip install -r requirements-web.txt
+```
+
+```bash
+uvicorn web.server:app --port 8000
+```
+
+The site has four pages: the landing page (`/`), **Analyse a trip** (`/analyse`: demo trips, UAH trips, a single CSV or a Sensor Record pair; verdict, window predictions, explanations, signals, the experimental risk index and the training-range check), **Evaluation** (`/evaluation`) and **Data** (`/data`). The JSON API behind them is documented at `/api/docs`.
 
 Analyse a trip from the command line. Input needs the raw accelerometer including gravity; linear-only data is refused with an explanation.
 
@@ -127,13 +139,6 @@ python scripts/build_presentation.py
 python scripts/export_slides_outline.py
 ```
 
-To screenshot every app page and check it for errors, start the app with `--server.port 8599` and run:
-
-```bash
-node scripts/screenshot_app.js uah --mobile
-```
-
-(`demo` instead of `uah` if the licensed UAH copy is absent; `--mobile` adds phone-width captures in `reports/figures/app/mobile/`.)
 
 The v1 audit (`python scripts/audit_nazirkar.py`) needs the Nazirkar CSVs in `data/raw/nazirkar_2021/`.
 
@@ -167,18 +172,19 @@ src/        config, data_loader (incl. UAH → upload-format conversion), valida
             (nested LODO grid), analysis_v2 (checks, ablation, explainability, Ferreira, final model),
             figures_v2, risk, predict (CLI); zenodo_events + event_experiment + figures_events (separate
             7-class event study); train/evaluate/feature_extraction are the v1 pipeline
-app/        Streamlit dashboard: dashboard.py, components.py, visualizations.py
+web/        website: server.py (FastAPI routes), service.py (analysis and report payloads), static/ (pages, CSS, JS)
+Dockerfile, docker-compose.yml, requirements-web.txt   container for the website
 models/     smartdrive_model.joblib + model_card.json (v2); legacy_nazirkar_model.* (v1, archived)
 notebooks/  01_data_understanding … 07_model_evaluation (v2, executed); legacy_nazirkar/ (v1)
 data/       raw/ (not committed), demo/ (Wawage demos, attributed)
 reports/    final_report.md, methodology.md, dataset_documentation.md, dataset_feasibility_report.md,
             v2/ (results, figures), zenodo_events/ (event experiment), legacy_nazirkar/ (v1 audit + re-check),
-            figures/app/ (screenshots),
+            figures/app/ (screenshots of the retired Streamlit dashboard),
             presentation/ (slides, outline, pitch, viva Q&A)
 scripts/    download_dataset, build_notebooks, build_presentation, export_slides_outline, independent_check,
-            make_demo_trips, audit_nazirkar, recheck_nazirkar, screenshot_app.js, build_inventory, build_notebooks_legacy
-tests/      108 pytest tests (data, preprocessing, motion signals, UAH conversion, model bundle,
-            out-of-range flag, GUI, CLI == GUI, training == upload path, Zenodo events, Nazirkar re-check)
+            make_demo_trips, audit_nazirkar, recheck_nazirkar, build_inventory, build_notebooks_legacy
+tests/      117 pytest tests (data, preprocessing, motion signals, UAH conversion, model bundle,
+            out-of-range flag, website pages and API, CLI == website, training == upload path, Zenodo events, Nazirkar re-check)
 ```
 
 ## Documentation
