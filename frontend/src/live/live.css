@@ -1,0 +1,62 @@
+.drive-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.drive-grid > * {
+  min-width: 0;
+}
+.drive-map {
+  height: clamp(240px, 35vh, 420px);
+  isolation: isolate;
+  margin: 14px 0;
+  background: #25313b;
+  border-radius: 6px;
+}
+.drive-status,
+.drive-event {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.drive-event {
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  padding: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.drive-event:hover {
+  background: var(--rail);
+}
+.window-scroll {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.drive-bar {
+  position: absolute;
+  font: 12px var(--mono);
+  height: 36px;
+  border: 1px solid var(--rail);
+  color: var(--rail);
+  border-radius: 5px;
+}
+.drive-bar[aria-pressed="true"] {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+.drive-grid svg {
+  max-width: 100%;
+}
+@media (max-width: 960px) {
+  .drive-grid {
+    grid-template-columns: 1fr;
+  }
+  .drive-status {
+    gap: 4px;
+  }
+  .drive-event {
+    font-size: 13px;
+  }
+}

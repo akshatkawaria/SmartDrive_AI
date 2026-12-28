@@ -1,4 +1,4 @@
-"""Inference: the one code path used by the CLI, the tests and the Streamlit app.
+"""Inference: the one code path used by the CLI, tests and web application.
 
     raw trip -> validation -> preprocessing (clean, 10 Hz grid, sync)
              -> signal processing (gravity estimate, low-pass, magnitudes, jerk)

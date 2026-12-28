@@ -1,5 +1,4 @@
-"""Central configuration. Every module imports its constants from here so that
-training, evaluation, the CLI and the Streamlit app share one definition."""
+"""Central configuration shared by training, evaluation, CLI and web inference."""
 from __future__ import annotations
 
 from pathlib import Path

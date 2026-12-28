@@ -394,13 +394,12 @@ for i, (f, cap) in enumerate([("3_replay.png", "Trip Replay (validated model out
 
 # 19 Demo -----------------------------------------------------------------------------------------
 s = new_slide(19, "Demonstration workflow",
-              "Run: streamlit run app/dashboard.py. Use a UAH trip (needs the licensed local copy), then a Wawage "
-              "demo trip to show the out-of-range warning.")
-flow = ["Overview: what the numbers mean", "Upload Trip → UAH trip D1 NORMAL1 SECONDARY → validation report",
-        "Trip Replay: route + signals + P(aggressive) in sync; genuine held-out result; explain a window",
-        "Risk Timeline: experimental index, clearly separated", "Sensor Lab: phone axes, the motion signals vs training data",
-        "Wawage demo trip: short urban recording → out-of-range warning (verdict not reliable)",
-        "Model Performance: algorithms vs GPS reference, validity checks, ablation",
+              "Run: docker compose up --build, open localhost:8000, then analyse a demo or sensor recording.")
+flow = ["Dashboard: application purpose and validation context", "Analyse Trip: choose demo, single CSV or Sensor Record pair",
+        "Trip Insights: classification, windows, warnings and experimental indicator",
+        "Replay: inspect the model’s actual window classifications",
+        "Sensor explanation: review optional motion signal detail",
+        "Model & Project: evaluation results and limitations",
         "CLI: python -m src.predict <trip.csv> gives identical numbers"]
 for i, f in enumerate(flow):
     y = T + i * Inches(0.66)

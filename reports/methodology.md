@@ -1,6 +1,6 @@
 # SmartDrive AI: Methodology (pipeline v2)
 
-This document describes the complete pipeline from raw files to the dashboard, and justifies every change from the first version (v1). Each step names the module that implements it. Training, the command-line tool (`python -m src.predict`) and the Streamlit app call **the same functions**. Two tests check this: `tests/test_inference.py::test_uah_trip_through_upload_path_reproduces_training_features` (training windows are reproduced exactly by the upload path) and `tests/test_app.py::test_gui_upload_matches_cli_exactly`.
+This document describes the complete pipeline from raw files to the dashboard, and justifies every change from the first version (v1). Each step names the module that implements it. Training, the command-line tool (`python -m src.predict`) and the FastAPI service call **the same functions**. Two tests check this: `tests/test_inference.py::test_uah_trip_through_upload_path_reproduces_training_features` (training windows are reproduced exactly by the upload path) and `tests/test_app.py::test_gui_upload_matches_cli_exactly`.
 
 ```
 raw CSV ─► validation ─► cleaning ─► 10 Hz grid + sync ─► gravity (0.05 Hz) ─► 2 Hz low-pass ─► motion signals
@@ -221,7 +221,7 @@ python scripts/recheck_nazirkar.py      # re-check of a user-supplied Nazirkar c
 python scripts/build_notebooks.py       # notebooks 01-07 (executed)
 python scripts/build_presentation.py && python scripts/export_slides_outline.py
 python -m pytest                        # test suite
-streamlit run app/dashboard.py
+docker compose up --build
 node scripts/screenshot_app.js          # app screenshots (app running on port 8599)
 ```
 

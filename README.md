@@ -1,199 +1,184 @@
 # SmartDrive AI
 
-**Smartphone-based driving behaviour classification, validated on unseen drivers, with an experimental risk index.**
-AIML Engineering Laboratory project · Domain: Automobiles
+SmartDrive AI is an academic prototype for smartphone-based driving behaviour analysis. It validates accelerometer and gyroscope recordings, derives orientation-invariant motion signals and classifies 60-second windows as **Normal** or **Aggressive**. A trip verdict uses the mean aggressive probability across windows. The experimental time-based risk index is reported separately; it is **not an accident probability**.
 
-SmartDrive AI takes a phone's accelerometer and gyroscope recording of a trip, validates and cleans it, and computes **orientation-invariant motion signals**. These are horizontal and vertical acceleration, horizontal jerk, yaw rate and total rotation. It classifies 60-second windows as **Normal** or **Aggressive** and gives a trip verdict: Aggressive if the mean window probability is ≥ 0.5. The **experimental**, time-based risk index is shown separately from that validated verdict. An 8-page Streamlit dashboard and a command-line tool run the same code as training.
+## Architecture
 
-![Dashboard](reports/figures/app/1_overview.png)
+The application now uses a React, TypeScript and Vite frontend with a FastAPI backend. The backend calls the existing `src.predict` inference path used by the command-line tool. Model weights, preprocessing, feature definitions, thresholds and risk calculations remain the original deployed pipeline. The trained RBF-SVM bundle is `models/smartdrive_model.joblib`.
 
-## Key results (pipeline v2, held-out drivers)
+```text
+Browser → Nginx / React frontend → FastAPI → src.predict → trained model bundle
+```
 
-Trained and evaluated on UAH-DriveSet with **nested leave-one-driver-out** cross-validation. Every number below comes from a driver the model never saw during training or tuning (`reports/v2/analysis_results.json`).
+The interface includes Dashboard, Analyse Trip, Trip Insights, Model & Project and Live Drive. GPS supports display, distance and time matching only. The classifier receives motion data alone.
 
-| | macro-F1 | ROC-AUC | Aggressive recall |
-|---|---|---|---|
-| **Selected model: RBF-SVM, 60 s windows, 17 motion features** | **0.832** | 0.863 | 0.734 (precision 0.837) |
-| Trip verdict (28 trips) | 0.922 (26/28 correct) | 1.000 | 9/11 |
-| GPS speed only (reference, never a model input) | 0.681 | 0.698 | 0.619 |
-| Learned rule: horizontal-acceleration p95 > threshold | 0.743 | 0.837 | 0.857 |
-| Majority class | 0.384 | – | 0 |
-| Speed-matched subsets (speed AUC 0.50; mean of 20) | 0.840 ± 0.009 | 0.889 | 0.787 |
-| Moving windows only (> 20 km/h) | 0.832 | 0.862 | 0.728 |
+## Quick start with Docker
 
-**Limits, read before use:**
-* Only 6 drivers. Per-driver macro-F1 ranges from 0.70 to 0.90; driver D1's mild "aggressive" driving is mostly missed (recall 0.41).
-* Labels are trip-level, so calm stretches of aggressive trips count as aggressive.
-* The model was validated on motorway and secondary roads only. It does **not** transfer to urban manoeuvres: on the Ferreira (2017) data it scores macro-F1 0.445, with 83 % of windows out of range. The app therefore flags out-of-range trips.
-* It does not detect drowsiness.
-* The risk index is **not** an accident probability.
+Install Docker Desktop with Docker Compose enabled. From the repository root:
 
-Details: `reports/final_report.md`, `reports/methodology.md`.
+```bash
+docker compose up --build
+```
 
-### Why there is a v2
+Open [http://localhost:8000](http://localhost:8000). The model and included demo recordings are copied into the backend image. Raw private datasets and notebooks are excluded. To change the host port or upload limit, copy `.env.example` to `.env` and edit `APP_PORT` or `MAX_UPLOAD_BYTES`.
 
-The first version (v1) was trained on Nazirkar (2021) and scored macro-F1 0.79 on held-out trips, but an audit showed that its labels encode *moving vs stationary*:
-* 72 % of Normal time the car is standing still.
-* A GPS-speed-only model scored 0.84, beating v1.
-* On moving windows, v1 was at chance.
+If the port is busy, set `APP_PORT=8018` in `.env` and open http://localhost:8018. Stop the services with `docker compose down`.
 
-v1 is archived with its audit (`reports/legacy_nazirkar/`, `notebooks/legacy_nazirkar/`, `models/legacy_nazirkar_model.joblib`). Methodology §0 and §14 list every change and its justification.
+### Optional licensed data
 
-## Datasets
+Place your licensed copy under `data/raw/uah_driveset/UAH-DRIVESET-v1/D1/...` with the original driver folders. Compose mounts the parent directory read-only. No raw dataset enters an image. Without it, demos and both upload formats still work. Replaying these training trips uses the deployed model. Only the saved evaluation reports show held-out performance.
 
-| Role | Dataset | Licence |
+## Live Drive on Android
+
+**Analyse Trip** processes an existing recording. **Live Drive** captures new readings in a foreground browser tab and saves them on the server. This prototype targets Android Chrome on phones exposing both the [Accelerometer](https://developer.mozilla.org/en-US/docs/Web/API/Accelerometer) and [Gyroscope](https://developer.mozilla.org/en-US/docs/Web/API/Gyroscope) APIs. Browser support varies. A desktop, iPhone or locked screen is not a supported recording setup.
+
+### Try a real recording
+
+1. Run Docker as above. For a stationary test, install Android Platform Tools on the computer, enable USB debugging on your phone, connect a data cable and authorise the computer. With port 8018, run `adb reverse tcp:8018 tcp:8018` and open `http://localhost:8018` in Chrome **on the phone**. For the default port use 8000 in all three places. Keep the cable connected. See [Android port forwarding](https://developer.android.com/develop/ui/views/layout/webapps/access-local-server).
+2. For an untethered drive, provide a trusted HTTPS origin that serves both the frontend and /api and stays reachable throughout the drive. Plain HTTP on a LAN IP is unsuitable for secure browser APIs. Compose listens on computer loopback by default. Keep this personal prototype behind private access controls.
+3. While parked, mount the phone firmly in one orientation. Open **Live Drive**, tap **Start Drive**, and allow motion sensors and precise location. Recording requires a fresh location and readings from both sensors at an adequate rate. If blocked, check Android location settings and Chrome site permissions.
+4. Leave the screen unlocked and the tab visible. Have a passenger operate the interface while moving. Allow at least two minutes of continuous readings to check overlapping windows. A stationary test checks capture and timing only.
+5. Once parked, tap **End Drive**. Select a timeline window to highlight its route points. Select a route point to check the windows covering that time. Reopen the report from **Saved drives** in the same browser and origin. Delete test trips when finished.
+
+### Data flow and interpretation
+
+- The browser requests 20 Hz in device axes, with acceleration including gravity in m/s² and angular velocity in rad/s. Motion timestamps use the browser performance origin or Unix time when available. If Android supplies a different clock, both sensors share one offset estimated from the first callback. This preserves sample intervals, though callback delay can shift the alignment slightly. Location uses the browser fix timestamp, which may come from fused positioning. Both are converted to seconds since the same start time, independent of network arrival.
+- If an older phone tab has a queued batch with out-of-range motion timestamps, tap **Retry save** before refreshing. When the original clock cannot be aligned, the server preserves the motion time origin and relative samples separately from GPS and withholds predictions. Reload after saving to get the updated recorder.
+- Every two seconds or so, the browser sends a numbered HTTP batch. Each response acknowledges delivery and returns available updates. Retries reuse the sequence number. FastAPI validates readings, orders samples within each batch and discards stale or duplicate samples. Synchronous workers perform inference off the event loop. SQLite serialises writes, so this design targets one active driver.
+- The existing synchronisation and preprocessing pipeline builds a 10 Hz grid. The first complete window requires 600 samples. Subsequent windows advance by 300 samples. Gaps can delay or interrupt predictions. The server reprocesses available history and issues each eligible start once through `src.predict`. Ending a drive runs the full recording through the pipeline again. Filtering uses neighbouring readings, so later samples can change earlier results. Both issued and final windows are retained.
+- Each prediction describes a whole minute. A point at time t belongs to every window with start ≤ t < end. The two timeline rows show overlaps. Boundaries do not locate a manoeuvre. Grey marks unreliable windows and gaps have no prediction. Low confidence flags inputs outside the training range. The displayed probability is for the aggressive class. Covered-time shares use the existing trip summary to avoid double-counting overlap.
+- Distance sums adjacent location fixes at most 10 seconds apart with reported accuracy within 50 m at both ends. Drift can add distance and gaps can omit it. Missing fixes never generate a fictional route. OpenStreetMap tile requests can reveal the viewed area to the tile provider.
+- The model was evaluated on recorded trips from a small driver population. Live phone accuracy and mounting conditions remain unvalidated. See the model limitations below.
+
+### Storage and interruptions
+
+SQLite stores compressed batches, locations, timestamps and reports in `data/live/trips.sqlite3` (override with `LIVE_DB`). Compose uses the persistent `drive-data` volume. A random browser key in local storage scopes access. Clearing site data loses that access. The database contains sensitive travel history in unencrypted form. The browser key is insufficient for a public multi-user service. Starting a drive prunes trips older than 30 days. Use **Delete** for earlier removal.
+
+Capture stops after one hour or when the tab becomes hidden. A wake lock is requested where available. Pending batches are held in browser memory during connection loss. A reload or forced close can lose unsent data. Open an interrupted drive to finalise only its saved batches. Reliable background capture would require native Android sensor and location collection with a foreground service and durable offline queue. [Capacitor Motion](https://capacitorjs.com/docs/apis/motion) alone still uses browser motion APIs.
+
+## Local development
+
+Use Python 3.13 and Node.js 20+.
+
+Start the API from the repository root:
+
+```bash
+python -m pip install -r requirements.txt
+uvicorn backend.app.main:app --reload --port 8000
+```
+
+In another terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the Vite address shown in the terminal. The Vite development server proxies `/api` to port 8000. Build the production frontend with `npm run build`.
+
+## API
+
+| Method | Endpoint | Purpose |
 |---|---|---|
-| Training + leave-one-driver-out test | Romera, E., Bergasa, L. M., Arroyo, R. (2016). *Need data for driver behaviour analysis? Presenting the public UAH-DriveSet.* IEEE ITSC, 387–392. 6 drivers, 40 trips; Normal 17 / Aggressive 11 used, **Drowsy 12 excluded (never relabelled)** | Non-commercial research/teaching; **no redistribution**: not in this repository |
-| Separate event study + cross-dataset test | Ferreira Júnior, J. et al. (2017). *Driver behavior profiling: An investigation with different smartphone sensors and machine learning.* PLoS ONE 12(4): e0174959. 69 labelled manoeuvres | No licence file: analysed locally, not redistributed |
-| Unlabelled demo trips | Wawage, P. & Deshpande, Y. (2022). *Driver Behavior Detection Using Smartphone – Dataset*, v2. Mendeley Data. doi:10.17632/9vr83n7z5j.2 | CC BY 4.0 (derived demos in `data/demo/`) |
-| Separate 7-class event experiment (leave-one-trip-out) | Escottá, Á. T. & Beccaro, W. (2022). *Driving Events Dataset.* Zenodo. doi:10.5281/zenodo.6570972. 1 driver, 3 trips, 169 manoeuvres; **not compatible with Ferreira** (tested), kept separate | CC BY 4.0 (raw files not committed) |
-| v1 only (audited, retired) | Nazirkar, S. (2021). Mendeley Data. doi:10.17632/5stn873wft.1. A user-supplied copy was re-checked: byte-identical, same leakage | CC BY 4.0 |
+| GET | `/api/health` | API and model availability |
+| GET | `/api/model-info` | Deployed model version and metrics |
+| POST | `/api/analyze/demo` | Analyse an included demo (`name` query field: Driver-1, Driver-4 or Driver-6) |
+| POST | `/api/analyze/upload` | Analyse a single CSV (`file`, optional `gyro_unit` form field) |
+| POST | `/api/analyze/sensor-record` | Analyse `accelerometer` and `gyroscope` CSV files |
+| GET | `/api/uah/trips` | List eligible trips in the licensed local copy |
+| POST | `/api/analyze/uah/{trip_id}` | Analyse an eligible recording and attach display-only GPS when available |
+| GET | `/api/results/{trip_id}` | Read a result held in the current backend process memory |
+| POST | `/api/live/trips` | Start with `started_ms` in Unix milliseconds |
+| GET | `/api/live/trips` | List up to 30 recent drives, including interrupted drives |
+| POST | `/api/live/trips/{id}/batches` | Send `seq` starting at 1, `elapsed` in seconds, `acc` and `gyro` arrays of {t,x,y,z} and `gps` array of {t,lat,lon,accuracy}. All t values are elapsed seconds |
+| POST | `/api/live/trips/{id}/end` | Submit `elapsed` and retrieve the final report |
+| GET | `/api/live/trips/{id}` | Load a saved drive |
+| DELETE | `/api/live/trips/{id}` | Remove a drive and its batches |
 
-The datasets are **never pooled**, because their labels mean different things. See `reports/dataset_documentation.md`.
+Live endpoints require the same `X-Drive-Key` header (64 random lowercase hexadecimal characters) for the lifetime of the browser history. Repeating an acknowledged sequence is safe. A missing sequence returns HTTP 409.
 
-## Quick start
+The API accepts multipart uploads and automatically cleans up temporary upload files. A result contains its ID, source, model version, CLI summary, windows, coverage intervals, descriptive markers, warnings and sampled motion signals. The browser keeps eight results until refresh. Anyone with a result ID can retrieve it until the process restarts or 16 newer results displace it. Compose binds to loopback for local use. The default per-file limit is 25 MiB. Nginx also limits the entire multipart request to 52 MiB. Errors return a readable message without internal tracebacks.
 
-Python 3.11+ (tested on 3.13).
+### Sensor Analysis Lab
 
-```bash
-pip install -r requirements.txt
-```
+Open Trip Insights → Trip replay → Sensor Analysis Lab. Choose a signal and drag the replay slider. The cursor uses the recording clock, with gaps between continuous segments. The chart shows sampled, filtered phone axes (gravity removed from acceleration) and the five v2 motion signals. UAH axes are reconstructed from acceleration and attitude. The API adds the six axes and segment ID to `signals` and distinguishes the driver's instruction from the model output in `provenance`.
 
-Run the dashboard. The trained model and the Wawage demo trips are included; the UAH trip analysis needs your own licensed copy.
+## Supported input
 
-```bash
-streamlit run app/dashboard.py
-```
+A single CSV needs `time_s, acc_x, acc_y, acc_z, gyro_x, gyro_y, gyro_z`; common aliases are accepted. Time is in seconds, acceleration is raw m/s² including gravity, and gyroscope values are selectable as rad/s or deg/s. At least one 60-second gap-free window is needed; several minutes are recommended. Linear-only acceleration is refused because pipeline v2 needs gravity to estimate vertical and horizontal motion.
 
-Analyse a trip from the command line. Input needs the raw accelerometer including gravity; linear-only data is refused with an explanation.
+Sensor Record uploads use separate `Accelerometer.csv` and `Gyroscope.csv` files with `Timestamp, Milliseconds, X, Y, Z` columns. The demo recordings are unlabelled Wawage examples and should not be treated as validated results.
+
+## Model results and limitations
+
+Nested leave-one-driver-out evaluation on UAH-DriveSet (six drivers) reports macro-F1 **0.832**, balanced accuracy **0.824**, ROC-AUC **0.863**, and aggressive recall **0.734**. Trip-level accuracy was **26/28**. Evaluation details and technical figures are in `reports/v2/` and the research report.
+
+The model was evaluated on motorway and secondary roads, not urban manoeuvres. Out-of-training-range inputs are flagged. Labels apply to whole instructed trips, so individual calm windows in an aggressive trip can be classified aggressive. Drowsy trips were excluded; SmartDrive AI does not detect drowsiness or predict accidents. The risk index is experimental and separate from the model classification.
+
+## Datasets and licences
+
+- **UAH-DriveSet:** primary training and evaluation dataset; non-commercial research/teaching licence; raw dataset is not redistributed.
+- **Ferreira (2017):** separate cross-dataset evaluation; not pooled with UAH data.
+- **Zenodo Driving Events:** separate seven-class event study under CC BY 4.0; labels are incompatible with the primary task.
+- **Wawage:** unlabelled demo recordings under CC BY 4.0.
+- **Nazirkar:** retired v1 dataset retained for audit history under CC BY 4.0.
+
+The datasets were not pooled because their labels and recording conditions differ. See `reports/dataset_documentation.md` for references and dataset details. Source code is MIT licensed; dataset terms remain with their owners.
+
+## Project layout
+
+- `frontend/src/` contains the React views, live recorder, replay, API client, TypeScript types and Tailwind styles. Nginx serves the Vite build.
+- `backend/app/` contains FastAPI routes and replay presentation helpers. The root Dockerfile installs only inference dependencies.
+- `src/` contains the shared Python pipeline, experiments and CLI. `models/` contains the trained bundle and model card.
+- `data/demo/` contains Wawage recordings. `reports/v2/` holds the evaluation figures. `tests/` covers scientific functions and API integration.
+
+## CLI and reproduction
 
 ```bash
 python -m src.predict data/demo/wawage_driver-1.csv --out windows.csv
 ```
 
-Run the tests:
+The classifier uses 17 features from horizontal acceleration, vertical acceleration, horizontal jerk, yaw rate and total rotation. Each 60-second window overlaps the next by 50%. A mean probability of at least 0.5 yields Aggressive. More than 25% of windows outside the training range triggers a reliability warning. The experimental index counts each covered sample once using the mean probability of its covering windows.
+
+See [methodology](reports/methodology.md) for the research workflow and [dataset documentation](reports/dataset_documentation.md) for access terms. Wawage and Deshpande (2022) provided the [unlabelled recordings](https://doi.org/10.17632/9vr83n7z5j.2). The archived Nazirkar audit explains the retirement of v1.
+
+## Tests
 
 ```bash
 python -m pytest
 ```
 
-### Reproduce everything from the raw data
-
-Download the data. UAH requires accepting its licence: non-commercial use, citation, no redistribution.
+With Docker running, exercise Live Drive using the included unlabelled Wawage recording without GPS. Adjust the port to match your installation. This checks the server path only. Use the Android steps above for device verification.
 
 ```bash
-python scripts/download_dataset.py --dataset uah --accept-uah-licence
+python scripts/check_live.py --url http://127.0.0.1:8018
 ```
+
+Frontend tests and build (use Node 22.13+ for TypeScript test loading)
 
 ```bash
-python scripts/download_dataset.py --dataset ferreira
+cd frontend
+npm ci
+npm test
+npx tsc -p .
+npm run build
 ```
 
-```bash
-python scripts/download_dataset.py --dataset field
-```
+## Migration
 
-Run the 24-configuration nested leave-one-driver-out grid. Then run the baselines, validity checks, ablation, explainability, Ferreira study and final model, and draw the figures:
+The former eight-page Streamlit dashboard was removed and consolidated into four React sections. FastAPI now exposes inference endpoints and calls the original Python prediction functions directly. Scientific tests and the command-line inference module remain; frontend requests do not duplicate preprocessing or feature engineering.
 
-```bash
-python -m src.experiment
-```
+## Screenshots
 
-```bash
-python -m src.analysis_v2
-```
+![Dashboard](reports/figures/web/dashboard-1366.png)
 
-```bash
-python -m src.figures_v2
-```
+[Analyse Trip](reports/figures/web/analyse-1366.png) · [Sensor Analysis Lab](reports/figures/web/sensors-1366.png) · [Model and Project](reports/figures/web/model-1366.png) · [Mobile insights](reports/figures/web/insights-390.png)
 
-Re-derive the headline result independently: recomputed metrics, a from-scratch run, a 20-permutation label test and the no-speed-feature check.
+![Unlabelled demo with reliability warnings and replay](reports/figures/web/insights-1366.png)
 
-```bash
-python scripts/independent_check.py
-```
-
-Build the executed notebooks, the slides and the slide outline:
-
-```bash
-python scripts/build_notebooks.py
-```
-
-```bash
-python scripts/build_presentation.py
-```
-
-```bash
-python scripts/export_slides_outline.py
-```
-
-To screenshot every app page and check it for errors, start the app with `--server.port 8599` and run:
-
-```bash
-node scripts/screenshot_app.js uah --mobile
-```
-
-(`demo` instead of `uah` if the licensed UAH copy is absent; `--mobile` adds phone-width captures in `reports/figures/app/mobile/`.)
-
-The v1 audit (`python scripts/audit_nazirkar.py`) needs the Nazirkar CSVs in `data/raw/nazirkar_2021/`.
-
-## Upload format
-
-A single CSV with `time_s, acc_x, acc_y, acc_z, gyro_x, gyro_y, gyro_z`:
-* time in seconds;
-* the **raw** accelerometer in m/s², including gravity;
-* angular velocity in rad/s or deg/s (selectable);
-* at least one full 60 s window of gap-free data at about 10 Hz or faster. Several minutes are better: trip verdicts were validated on 10–25 min trips.
-
-Common aliases (`t`, `ax`, `gx`, …) are accepted. Alternatively, upload an `Accelerometer.csv` + `Gyroscope.csv` pair in the "Sensor Record" format (`Timestamp, Milliseconds, X, Y, Z`). The phone should be fixed in a mount.
-
-## Pipeline
-
-```
-CSV ─► validate ─► clean (repeats, duplicates, stale values) ─► 10 Hz grid + sync
-    ─► gravity: 0.05 Hz low-pass (calibrated against UAH attitude) ─► 2 Hz noise low-pass
-    ─► a_h, a_v, jerk_h, yaw_rate, |ω| (orientation-invariant) ─► 60 s windows (50 %) ─► 17 features
-    ─► StandardScaler + RBF-SVM (calibrated) ─► window P(aggressive) ─► trip verdict (mean ≥ 0.5)
-                                                                     └► experimental risk index
-```
-
-Each window also reports how many features lie outside the training range. If more than 25 % of a trip's windows are out of range, the summary warns that the prediction is not validated for that kind of driving. The risk index is R = 100 × (time predicted aggressive) / (time analysed), with each 0.1 s sample taking the mean probability of its covering windows. Its bands (25/50/75) are presentation choices, not validated thresholds.
-
-## Repository layout
-
-```
-src/        config, data_loader (incl. UAH → upload-format conversion), validation, preprocessing,
-            signal_processing, motion (v2 signals + features), windowing, uah_pipeline, experiment
-            (nested LODO grid), analysis_v2 (checks, ablation, explainability, Ferreira, final model),
-            figures_v2, risk, predict (CLI); zenodo_events + event_experiment + figures_events (separate
-            7-class event study); train/evaluate/feature_extraction are the v1 pipeline
-app/        Streamlit dashboard: dashboard.py, components.py, visualizations.py
-models/     smartdrive_model.joblib + model_card.json (v2); legacy_nazirkar_model.* (v1, archived)
-notebooks/  01_data_understanding … 07_model_evaluation (v2, executed); legacy_nazirkar/ (v1)
-data/       raw/ (not committed), demo/ (Wawage demos, attributed)
-reports/    final_report.md, methodology.md, dataset_documentation.md, dataset_feasibility_report.md,
-            v2/ (results, figures), zenodo_events/ (event experiment), legacy_nazirkar/ (v1 audit + re-check),
-            figures/app/ (screenshots),
-            presentation/ (slides, outline, pitch, viva Q&A)
-scripts/    download_dataset, build_notebooks, build_presentation, export_slides_outline, independent_check,
-            make_demo_trips, audit_nazirkar, recheck_nazirkar, screenshot_app.js, build_inventory, build_notebooks_legacy
-tests/      108 pytest tests (data, preprocessing, motion signals, UAH conversion, model bundle,
-            out-of-range flag, GUI, CLI == GUI, training == upload path, Zenodo events, Nazirkar re-check)
-```
-
-## Documentation
-
-* `reports/final_report.md`: the academic report
-* `reports/methodology.md`: every pipeline step, with parameters and the v1 → v2 change log
-* `reports/dataset_documentation.md`: all datasets, verified facts, licensing
-* `reports/presentation/`: `SmartDrive_AI.pptx` (22 slides with speaker notes), `slides_outline.md`, `pitch_and_explanation.md`, `viva_questions.md` (46 Q&A)
-* `PROJECT_STATUS.md`: status, phase log and known issues
+To repeat the browser checks with the app running, install Python Playwright and its Chromium browser, then run `python scripts/screenshot_app.py`. Set `APP_URL` for a different port or `BROWSER_CHANNEL=chrome` to use installed Chrome. Historical captures remain in `reports/figures/app/`.
 
 ## Team
 
-* Student 1: data science and ML
-* Student 2: application and integration
-
-## Licence
-
-Code: MIT (see `LICENSE`). Data belongs to the original authors cited above. UAH-DriveSet and Ferreira data are not redistributed; the Wawage and Nazirkar derivatives are CC BY 4.0.
+Advik Aggarwal, Akshat Kawaria and Aditya Behal · Department of CSE, RV College of Engineering · AIML Experiential Learning (AI253IA), guided by Prof. Savitri Kulkarni.

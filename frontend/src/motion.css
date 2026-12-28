@@ -1,0 +1,251 @@
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(310px, 1fr);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 0;
+}
+.scene {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #173a40;
+  isolation: isolate;
+  overflow: hidden;
+}
+.scene > svg {
+  width: 100%;
+  display: block;
+  position: relative;
+}
+.scene:before,
+.scene:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    #112632 0%,
+    transparent 32%,
+    transparent 66%,
+    #102034 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+.scene:before {
+  background: linear-gradient(#204045, #173a40, #204846);
+  z-index: -1;
+}
+.simLabel,
+.transport {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+}
+.simLabel {
+  top: 20px;
+  left: 20px;
+  color: #e3f2fe;
+  letter-spacing: 0.12em;
+  font-weight: 650;
+  text-transform: uppercase;
+  font-size: 10px;
+  gap: 9px;
+}
+.simLabel:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #93e6d2;
+}
+.transport {
+  bottom: 14px;
+  left: 18px;
+  right: 18px;
+  gap: 12px;
+}
+.transport button {
+  background: #102030dd;
+  border: 1px solid #7794a7;
+  border-radius: 50%;
+  padding: 9px;
+}
+.transport button:hover {
+  background: #305579;
+}
+.transport svg {
+  width: 16px;
+  height: 16px;
+}
+.transport input,
+.windowView input {
+  width: 100%;
+  accent-color: #a5d1ff;
+  cursor: pointer;
+  min-width: 0;
+}
+.lesson {
+  padding: clamp(18px, 2vw, 30px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.choices {
+  display: flex;
+  gap: 2px;
+  background: var(--rail);
+  padding: 4px;
+  border-radius: 9px;
+}
+.choices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 1;
+  padding: 9px 2px;
+  font-size: 13px;
+  color: var(--text);
+  border-radius: 6px;
+}
+.choices button:hover {
+  color: white;
+  background: var(--rule);
+}
+.choices button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--ink);
+  font-weight: 600;
+}
+.lesson h2 {
+  margin: 19px 0 5px;
+  letter-spacing: -0.025em;
+}
+.lesson p,
+.windowView p {
+  color: var(--text);
+  line-height: 1.55;
+}
+.lesson p {
+  min-height: 6.2em;
+}
+.traceTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 16px 0 6px;
+  flex-wrap: wrap;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.traceTitle b {
+  font-variant-numeric: tabular-nums;
+  color: var(--blue);
+  font-size: 15px;
+}
+.lesson small,
+.windowView small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  display: block;
+  margin-top: 8px;
+}
+.windowView {
+  background: var(--rail);
+  border-radius: 10px;
+  padding: 20px;
+  margin: 18px 0;
+}
+.windowView .traceTitle {
+  margin-top: 0;
+}
+.windowRow {
+  display: grid;
+  grid-template-columns: 76px 1fr 55px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  margin: 11px 0;
+  font-variant-numeric: tabular-nums;
+}
+.windowRow > div {
+  background: #2d4259;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.windowRow i {
+  height: 8px;
+  display: block;
+}
+.overlaps {
+  position: relative;
+  margin: 20px 0 10px;
+}
+.overlaps div {
+  width: 50%;
+  background: var(--rule);
+  color: var(--muted);
+  padding: 6px 10px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.overlaps .covering {
+  color: #ecf7ff;
+  background: #305d8d;
+}
+.overlaps i {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  border-left: 2px solid white;
+}
+.windowView p {
+  margin-top: 12px;
+}
+@media (max-width: 1100px) {
+  .lab {
+    grid-template-columns: 1fr;
+  }
+  .lesson p {
+    min-height: 0;
+  }
+  .lesson > svg {
+    max-height: 74px;
+  }
+  .lesson {
+    padding: 20px;
+  }
+  .choices {
+    max-width: 380px;
+  }
+}
+@media (max-width: 760px) {
+  .transport {
+    gap: 8px;
+    bottom: 8px;
+    left: 10px;
+    right: 10px;
+  }
+  .simLabel {
+    left: 13px;
+    top: 12px;
+  }
+  .lesson,
+  .windowView {
+    padding: 16px;
+  }
+  .choices button {
+    font-size: 12px;
+  }
+  .transport button {
+    padding: 7px;
+  }
+}

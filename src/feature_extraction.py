@@ -1,5 +1,5 @@
 """Window feature extraction. This is the single definition shared by training,
-evaluation, the CLI and the Streamlit app.
+evaluation, the CLI and the web application.
 
 For a window x_1..x_N of one signal:
 

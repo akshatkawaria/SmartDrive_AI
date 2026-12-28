@@ -1,0 +1,239 @@
+import { collect, empty, type Batch, type Axis, type Fix } from "./device";
+import { request, type Drive } from "./model";
+export type Phase = "checking" | "recording" | "saving" | "retry" | "idle";
+export type Snapshot = {
+  elapsed: number;
+  status: string[];
+  raw: Batch;
+  phase: Phase;
+  drive?: Drive;
+  message: string;
+  points: Fix[];
+};
+export const initial = (): Snapshot => ({
+  elapsed: 0,
+  status: ["Not checked", "Not checked", "Not checked"],
+  raw: empty(),
+  phase: "idle",
+  message: "",
+  points: [],
+});
+export const failure = (e: unknown) =>
+  e instanceof Error ? e.message : "Check the connection.";
+const now = () => performance.timeOrigin + performance.now();
+function recent(old: Axis[], list: Axis[]) {
+  return list.length ? [...old, ...list.slice(-100)].slice(-100) : old;
+}
+export class Recorder {
+  private started = Math.round(now());
+  private state = initial();
+  private device?: ReturnType<typeof collect>;
+  private timer = 0;
+  private sending = false;
+  private accepting = false;
+  private pending?: Batch & { seq: number; elapsed: number };
+  private lastSent = 0;
+  private last = [-1, -1, -1];
+  private screen?: WakeLockSentinel;
+  private closed = false;
+
+  constructor(private publish: (s: Snapshot) => void) {}
+  private emit() {
+    if (!this.closed)
+      this.publish({ ...this.state, status: [...this.state.status] });
+  }
+  start() {
+    const s = this.state;
+    s.phase = "checking";
+    s.status = ["Waiting", "Waiting", "Waiting"];
+    try {
+      this.device = collect(this.started, (status) => {
+        s.status = status;
+      });
+      this.timer = window.setInterval(() => this.tick(), 500);
+      document.addEventListener("visibilitychange", this.visibility);
+      window.addEventListener("pagehide", this.leave);
+      this.emit();
+    } catch (e) {
+      this.abort("Cannot start sensors. " + failure(e));
+    }
+  }
+  private visibility = () => {
+    if (document.hidden) this.leave();
+  };
+  private leave = () =>
+    this.finish("Recording stopped because the page left the foreground.");
+  private halt() {
+    clearInterval(this.timer);
+    this.device?.stop();
+    void this.screen?.release();
+    document.removeEventListener("visibilitychange", this.visibility);
+    window.removeEventListener("pagehide", this.leave);
+  }
+  dispose() {
+    this.closed = true;
+    this.halt();
+  }
+  private abort(message: string) {
+    this.halt();
+    this.state.phase = "idle";
+    this.state.message = message;
+    this.emit();
+  }
+  private tick() {
+    const s = this.state,
+      q = this.device!.queue;
+    s.elapsed = (now() - this.started) / 1000;
+    const added = [q.acc, q.gyro, q.gps].map((a, i) =>
+      a.filter((v) => v.t > this.last[i]),
+    );
+    added.forEach((a, i) => {
+      if (a.length) this.last[i] = a[a.length - 1].t;
+    });
+    s.raw = {
+      acc: recent(s.raw.acc, added[0] as Axis[]),
+      gyro: recent(s.raw.gyro, added[1] as Axis[]),
+      gps: [],
+    };
+
+    if (added[2].length) s.points = [...s.points, ...(added[2] as Fix[])];
+    if (s.phase === "checking") {
+      if (this.accepting) {
+        this.emit();
+        return;
+      }
+      const bad = s.status.findIndex(
+        (x) => x.includes("Blocked") || x.includes("denied"),
+      );
+      if (bad >= 0)
+        return this.abort(
+          ["Accelerometer", "Gyroscope", "GPS"][bad] +
+            " unavailable. Check site permissions.",
+        );
+      const ready = [q.acc, q.gyro].every(
+        (a) =>
+          a.length >= 12 && (a.length - 1) / (a[a.length - 1].t - a[0].t) >= 8,
+      );
+      if (
+        !ready ||
+        !s.points.length ||
+        this.last.some((t) => s.elapsed - t > 5)
+      ) {
+        if (s.elapsed > 25)
+          return this.abort(
+            "Need a recent GPS fix and both motion sensors at about 10 Hz. Check permissions and try outdoors.",
+          );
+        this.emit();
+        return;
+      }
+      if (!this.accepting) {
+        this.accepting = true;
+        request<Drive>("", { started_ms: this.started })
+          .then((d) => {
+            if (this.closed || s.phase !== "checking") {
+              void request("/" + d.id, undefined, "DELETE").catch(() => {});
+              return;
+            }
+            s.drive = d;
+            s.phase = "recording";
+            s.elapsed = (now() - this.started) / 1000;
+            this.emit();
+            navigator.wakeLock
+              ?.request("screen")
+              .then((lock) => {
+                if (s.phase === "recording" && !this.closed) this.screen = lock;
+                else void lock.release();
+              })
+              .catch(() => {});
+            void this.flush();
+          })
+          .catch((e) => this.abort(failure(e)));
+      }
+    } else {
+      s.status = this.last.map((v, i) =>
+        s.elapsed - v > (i === 2 ? 10 : 2) ? "Interrupted" : "Receiving",
+      );
+      if (s.elapsed >= 3600)
+        return this.finish("One-hour recording limit reached.");
+      if (s.elapsed - this.lastSent >= 2) void this.flush();
+    }
+    this.emit();
+  }
+  finish(message = "") {
+    const s = this.state;
+    if (s.phase === "checking")
+      return this.abort(message || "Check cancelled.");
+    if (!s.drive || s.phase === "saving") return;
+    if (s.phase === "recording") {
+      this.halt();
+      s.elapsed = Math.min(3660, (now() - this.started) / 1000);
+      s.status = ["Stopped", "Stopped", "Stopped"];
+    }
+    s.phase = "saving";
+    s.message = message;
+    this.emit();
+    void this.flush();
+  }
+  private async flush() {
+    const s = this.state,
+      q = this.device!.queue;
+    if (this.sending || !s.drive) return;
+    this.sending = true;
+    const url = "/" + s.drive.id;
+    try {
+      while (!this.closed) {
+        if (!this.pending && (q.acc.length || q.gyro.length || q.gps.length)) {
+          const chunk = {
+            acc: q.acc.splice(0, 1000),
+            gyro: q.gyro.splice(0, 1000),
+            gps: q.gps.splice(0, 100),
+          };
+          const more = q.acc.length || q.gyro.length || q.gps.length;
+          const elapsed = more
+            ? Math.max(
+                s.drive!.elapsed,
+                ...[...chunk.acc, ...chunk.gyro, ...chunk.gps].map((v) => v.t),
+              )
+            : s.elapsed;
+          this.pending = {
+            ...chunk,
+            seq: s.drive!.seq + 1,
+            elapsed: Math.max(
+              elapsed,
+              ...[...chunk.acc, ...chunk.gyro, ...chunk.gps].map((v) => v.t),
+            ),
+          };
+        }
+        if (this.pending) {
+          const reply: Partial<Drive> = await request<Partial<Drive>>(
+            url + "/batches",
+            this.pending,
+          );
+          this.lastSent = this.pending.elapsed;
+          this.pending = undefined;
+          s.drive = { ...s.drive!, ...reply };
+          if (s.phase === "recording") {
+            s.message = "";
+            break;
+          }
+          continue;
+        }
+        if (s.phase === "saving") {
+          const result = await request<Drive>(url + "/end", {
+            elapsed: Math.max(s.elapsed, s.drive!.elapsed),
+          });
+          s.drive = result;
+          s.points = result.gps;
+          s.phase = "idle";
+        }
+        break;
+      }
+    } catch (e) {
+      s.message = "Not yet saved. " + failure(e);
+      if (s.phase === "saving") s.phase = "retry";
+    } finally {
+      this.sending = false;
+      this.emit();
+    }
+  }
+}

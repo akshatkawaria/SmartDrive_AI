@@ -1,4 +1,4 @@
-"""Input validation for uploaded trips (used by the CLI and the Streamlit app).
+"""Input validation for uploaded trips (used by the CLI and web application).
 
 ``validate_trip`` never modifies data: it inspects a canonical frame (from
 ``data_loader.read_trip_csv``) and returns errors (analysis impossible) and warnings
