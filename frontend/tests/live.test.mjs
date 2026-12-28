@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { apiUrl } from "../src/api.ts";
+test("Live Drive uses the Render web service and keeps local requests same-origin", () => {
+  for (const suffix of ["", "/id", "/id/batches", "/id/end"]) {
+    const path = "/api/live/trips" + suffix;
+    assert.equal(apiUrl(path, "smartdrive-ai-1.onrender.com"), "https://smartdrive-ai.onrender.com" + path);
+    assert.equal(apiUrl(path, "localhost"), path);
+  }
+});
 import { readRoutes } from "../src/uahRoutes.ts";
 import { createHash } from "node:crypto";
 

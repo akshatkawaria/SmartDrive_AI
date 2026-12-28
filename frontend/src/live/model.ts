@@ -1,4 +1,5 @@
 import type { Trip } from "../types";
+import { apiUrl } from "../api.ts";
 import type { Fix } from "./device";
 export type Prediction = Trip["windows"][number] & { issued_ms: number };
 export type Drive = {
@@ -34,7 +35,7 @@ export async function request<T>(
     ).join("");
     localStorage.setItem("smartdrive-device", key);
   }
-  const res = await fetch("/api/live/trips" + suffix, {
+  const res = await fetch(apiUrl("/api/live/trips" + suffix), {
     method,
     headers: { "X-Drive-Key": key, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
@@ -46,6 +47,8 @@ export async function request<T>(
     throw new Error(
       typeof reason.detail === "string"
         ? reason.detail
+        : method === "GET"
+          ? "Could not load saved drives (" + res.status + ")."
         : "Drive data could not be saved (" + res.status + ").",
     );
   }
