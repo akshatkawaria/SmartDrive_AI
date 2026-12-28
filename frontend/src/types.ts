@@ -1,4 +1,5 @@
 export type Trip = {
+  diagram?: { t: number; x: number; y: number; start: boolean }[];
   intervals: { start: number; end: number; aggressive: boolean }[];
   events: { kind: string; t: number }[];
   route?: { lat: number; lon: number; t: number; speed_kmh: number }[];

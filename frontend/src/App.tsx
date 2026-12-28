@@ -25,6 +25,7 @@ import {
 import { demo, health, upload } from "./api";
 import type { Trip } from "./types";
 import type { Routes } from "./uahRoutes";
+import { demoMode } from "./privateDemo";
 
 type Page =
   | "Live Drive"
@@ -42,12 +43,12 @@ const nav: Page[] = [
 export default function App() {
   const [recording, lock] = useState(false);
   const [routes, setRoutes] = useState<Routes>(() => new Map());
-  const [page, setPage] = useState<Page>("Dashboard"),
+  const [page, setPage] = useState<Page>(demoMode ? "Analyse Trip" : "Dashboard"),
     [trip, setTrip] = useState<Trip | null>(null),
     [status, setStatus] = useState("Checking model…"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [method, setMethod] = useState("Demo trip"),
+    [method, setMethod] = useState(demoMode ? "UAH-DriveSet" : "Demo trip"),
     [gyro, setGyro] = useState("rad/s"),
     [sub, setSub] = useState("Model Performance");
   const [recent, history] = useState<Trip[]>([]),
@@ -401,7 +402,7 @@ export default function App() {
               )}
               {method === "UAH-DriveSet" ? (
                 <div className="upload-panel">
-                  {uah.length ? (
+                  {uah.length && !demoMode ? (
                     <>
                       <h2>Licensed UAH-DriveSet trips</h2>
                       <p>

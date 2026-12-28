@@ -20,10 +20,24 @@ function Route({ route, time }: { route: Trip["route"]; time: number }) {
     const x = 300 + ((p.lon - west) * cos - dx / 2) * scale;
     const y = 100 + (dy / 2 - p.lat + south) * scale;
     const start = j === 0 || p.t - route[j - 1].t > 2;
-    return `${start ? "M" : "L"}${x} ${y}`;
+    return { start, x, y, t: p.t };
   });
-  const i = route.filter((p) => p.t <= time).length - 1;
-  const current = i >= 0 && time - route[i].t < 2;
+  return <Trace data={points} route={route} time={time} />;
+}
+function Trace({
+  data,
+  route,
+  time,
+}: {
+  data: NonNullable<Trip["diagram"]>;
+  route?: Trip["route"];
+  time: number;
+}) {
+  const points = data.map(({ start, x, y }) => `${start ? "M" : "L"}${x} ${y}`);
+  const i = data.filter((p) => p.t <= time).length - 1;
+  const current =
+    i >= 0 &&
+    (time - data[i].t < 2 || (!route && data[i + 1] && !data[i + 1].start));
   return (
     <figure>
       <svg
@@ -45,8 +59,8 @@ function Route({ route, time }: { route: Trip["route"]; time: number }) {
         />
         {current && (
           <circle
-            cx={300 + ((route[i].lon - west) * cos - dx / 2) * scale}
-            cy={100 + (dy / 2 - route[i].lat + south) * scale}
+            cx={data[i].x}
+            cy={data[i].y}
             r="6"
             fill="white"
             stroke="#3371aa"
@@ -55,9 +69,14 @@ function Route({ route, time }: { route: Trip["route"]; time: number }) {
         )}
       </svg>
       <figcaption>
-        GPS · display only ·{" "}
-        {current ? Math.round(route[i].speed_kmh) + " km/h" : i < 0
-          ? "First fix at " + clock(Math.ceil(route[0].t)) : "No current fix"}
+        {route ? "GPS · display only" : "Simplified GPS route · display only"}
+        {current
+          ? route
+            ? " · " + Math.round(route[i].speed_kmh) + " km/h"
+            : ""
+          : i < 0
+            ? " · First fix at " + clock(Math.ceil(data[0].t))
+            : " · No current fix"}
       </figcaption>
     </figure>
   );
@@ -91,7 +110,9 @@ export default function Replay({ trip }: { trip: Trip }) {
           <i /> Normal <i /> Aggressive
         </span>
       </div>
-      {trip.route && trip.route.length > 1 ? (
+      {trip.diagram?.length ? (
+        <Trace data={trip.diagram} time={time} />
+      ) : trip.route && trip.route.length > 1 ? (
         <Route route={trip.route} time={time} />
       ) : (
         <small>Time replay · No GPS route available</small>
@@ -151,36 +172,46 @@ export default function Replay({ trip }: { trip: Trip }) {
         </b>
       </div>
       <WindowView trip={trip} time={time} />
-      {trip.signals.length > 0 && <SensorLab trip={trip} time={time} end={end} />}
+      {trip.signals.length > 0 && (
+        <SensorLab trip={trip} time={time} end={end} />
+      )}
       {trip.provenance.saved_replay ? (
-        <small>{trip.route?.length
-          ? "GPS from this device. The route does not affect the saved predictions."
-          : "For route replay, add your GPS file under Analyse Trip → UAH-DriveSet."}</small>
-      ) : <details>
-        <summary>Marked moments</summary>
-        <p>Motion markers show sensor changes, not confirmed driving events.</p>
-        <div className="max-h-48 overflow-auto">
-          {episodes.map((s) => (
-            <button
-              className="block aggressive"
-              key={s.start}
-              onClick={() => seek(s.start)}
-            >
-              {clock(s.start)} – {clock(s.end)} · Aggressive
-            </button>
-          ))}
-          {trip.events.map((e, i) => (
-            <button
-              className="block text-sm py-1"
-              key={i}
-              onClick={() => seek(e.t)}
-            >
-              {clock(e.t)} ·{" "}
-              {e.kind === "Turn" ? "Rotation above threshold" : e.kind}
-            </button>
-          ))}
-        </div>
-      </details>}
+        <small>
+          {trip.diagram
+            ? "The marker follows sampled positions. GPS does not affect the predictions."
+            : trip.route?.length
+              ? "GPS from this device. The route does not affect the saved predictions."
+              : "For route replay, add your GPS file under Analyse Trip → UAH-DriveSet."}
+        </small>
+      ) : (
+        <details>
+          <summary>Marked moments</summary>
+          <p>
+            Motion markers show sensor changes, not confirmed driving events.
+          </p>
+          <div className="max-h-48 overflow-auto">
+            {episodes.map((s) => (
+              <button
+                className="block aggressive"
+                key={s.start}
+                onClick={() => seek(s.start)}
+              >
+                {clock(s.start)} – {clock(s.end)} · Aggressive
+              </button>
+            ))}
+            {trip.events.map((e, i) => (
+              <button
+                className="block text-sm py-1"
+                key={i}
+                onClick={() => seek(e.t)}
+              >
+                {clock(e.t)} ·{" "}
+                {e.kind === "Turn" ? "Rotation above threshold" : e.kind}
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
       <details>
         <summary>All prediction windows</summary>
         <div className="max-h-52 overflow-auto text-sm">

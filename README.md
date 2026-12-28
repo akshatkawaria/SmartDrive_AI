@@ -26,6 +26,10 @@ If the port is busy, set `APP_PORT=8018` in `.env` and open http://localhost:801
 
 ### Optional licensed data
 
+**Private phone demo.** Open your private Render bookmark to go straight to the 28 trip replays. Choose a trip and tap **View GPS replay**. The browser uses the URL fragment to unlock simplified, sampled route diagrams. They contain only canvas positions, elapsed times and breaks in the trace. The saved model output is unchanged. Anyone with the complete link or QR can view the diagrams. Keep both private, including screenshots and browser history. The ordinary public URL has no unlock key.
+
+The one-time local builder `node scripts/prepare_private_demo.mjs` reads the private route file described below. It writes an encrypted asset and a separate local link in the ignored dataset directory. Existing deployments already have an asset. Do not regenerate it for a routine build, and never commit the link.
+
 For a phone demo, run `python -m scripts.prepare_uah_routes` on the computer with your licensed dataset. Copy **only to your own device** the private file `data/raw/uah_driveset/SmartDrive-UAH.json`. Keep it out of Git and web hosting. In the hosted app, select **Analyse Trip → UAH-DriveSet → Add GPS from this device**, choose the file, then select a trip and **View GPS replay**. Alternatively, select a single original `RAW_GPS.txt` and the browser will select the matching trip. The route stays in tab memory until refresh. The frontend verifies the file against a fingerprint and aligns the first fix to motion time. No route coordinates go to the server or model.
 
 When the API has no licensed trips, **Analyse Trip → UAH-DriveSet** offers 28 saved prediction replays. The static site loads them on demand, including on Render. Each replay shows the instructed behaviour and the deployed model’s output on training drivers. Use Model & Project for held-out results. The public replays exclude sensor readings, GPS, original file names and feature vectors. See Romera et al., [UAH-DriveSet](https://www.robesafe.es/personal/eduardo.romera/uah-driveset/).
