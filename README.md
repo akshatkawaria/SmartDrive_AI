@@ -26,6 +26,10 @@ If the port is busy, set `APP_PORT=8018` in `.env` and open http://localhost:801
 
 ### Optional licensed data
 
+When the API has no licensed trips, **Analyse Trip → UAH-DriveSet** offers 28 saved prediction replays. The static site loads them on demand, including on Render. Each replay shows the instructed behaviour and the deployed model’s output on training drivers. Use Model & Project for held-out results. The public replays exclude sensor readings, GPS, original file names and feature vectors. See Romera et al., [UAH-DriveSet](https://www.robesafe.es/personal/eduardo.romera/uah-driveset/).
+
+Run `python -m scripts.export_uah_replays` with the licensed copy and pinned model dependencies to regenerate the public file after a model update. Keep raw data out of Git and Render. Local installations with licensed data retain full analysis and route replay.
+
 Place your licensed copy under `data/raw/uah_driveset/UAH-DRIVESET-v1/D1/...` with the original driver folders. Compose mounts the parent directory read-only. No raw dataset enters an image. Without it, demos and both upload formats still work. Replaying these training trips uses the deployed model. Only the saved evaluation reports show held-out performance.
 
 ## Live Drive on Android

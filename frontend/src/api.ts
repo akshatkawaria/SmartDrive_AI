@@ -1,8 +1,9 @@
 import type { Trip } from "./types";
 const request = async <T>(url: string, init?: RequestInit): Promise<T> => {
-  const API_BASE_URL = "https://smartdrive-ai.onrender.com";
-
-  const res = await fetch(`${API_BASE_URL}${url}`, init); 
+  const base = location.hostname === "smartdrive-ai-1.onrender.com"
+    ? "https://smartdrive-ai.onrender.com"
+    : "";
+  const res = await fetch(base + url, init);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(

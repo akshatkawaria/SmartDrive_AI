@@ -14,6 +14,30 @@ from src import config, data_loader, predict
 from conftest import needs_model
 from backend.app.main import app
 
+
+def test_public_uah_replays_are_prediction_only():
+    from scripts.export_uah_replays import OUTPUT
+    from backend.app.replay import intervals
+
+    replays = json.loads(OUTPUT.read_text(encoding="utf-8"))
+    assert len(replays) == 28
+    for r in replays:
+        assert set(r) == {"summary", "windows", "intervals", "instruction"}
+        assert r["instruction"] in ("Normal", "Aggressive")
+        w = pd.DataFrame(r["windows"])
+        assert set(w) == {"t_start", "t_end", "predicted_class", "confidence",
+                          "prob_aggressive", "in_training_range"}
+        assert w.prob_aggressive.between(0, 1).all()
+        w["row_start"] = (w.t_start * config.TARGET_HZ).round().astype(int)
+        w["row_end"] = (w.t_end * config.TARGET_HZ).round().astype(int)
+        assert intervals(w) == r["intervals"]
+        s = r["summary"]
+        assert set(s) == {"overall_prediction", "mean_prob_aggressive", "n_windows",
+                          "window_counts", "trip_duration_s", "analysed_duration_s",
+                          "risk_index", "risk_band", "share_windows_outside_training_range", "notes"}
+        assert len(w) == s["n_windows"] > 0
+        assert s["overall_prediction"] == ("Aggressive" if w.prob_aggressive.mean() >= .5 else "Normal")
+
 client = TestClient(app)
 
 

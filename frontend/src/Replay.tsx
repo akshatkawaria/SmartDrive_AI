@@ -148,8 +148,10 @@ export default function Replay({ trip }: { trip: Trip }) {
         </b>
       </div>
       <WindowView trip={trip} time={time} />
-      <SensorLab trip={trip} time={time} end={end} />
-      <details>
+      {trip.signals.length > 0 && <SensorLab trip={trip} time={time} end={end} />}
+      {trip.provenance.saved_replay ? (
+        <small>Saved model output only. Sensor traces and GPS are available with a local licensed copy.</small>
+      ) : <details>
         <summary>Marked moments</summary>
         <p>Motion markers show sensor changes, not confirmed driving events.</p>
         <div className="max-h-48 overflow-auto">
@@ -173,7 +175,7 @@ export default function Replay({ trip }: { trip: Trip }) {
             </button>
           ))}
         </div>
-      </details>
+      </details>}
       <details>
         <summary>All prediction windows</summary>
         <div className="max-h-52 overflow-auto text-sm">

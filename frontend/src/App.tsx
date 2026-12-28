@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 const LiveDrive = lazy(() => import("./live/LiveDrive"));
+const UahReplay = lazy(() => import("./UahReplay"));
 import MotionLab from "./MotionLab";
 import { WindowLab } from "./WindowView";
 import Replay, { clock } from "./Replay";
@@ -56,11 +57,7 @@ export default function App() {
   useEffect(() => {
     catalog()
       .then((c) => list(c.trips.map((t) => t.trip_id)))
-      .catch(() =>
-        setError(
-          "Cannot load the licensed trip list. Check the API connection.",
-        ),
-      );
+      .catch(() => list([]));
     health()
       .then((h) =>
         setStatus(
@@ -402,9 +399,9 @@ export default function App() {
               )}
               {method === "UAH-DriveSet" ? (
                 <div className="upload-panel">
-                  <h2>Licensed UAH-DriveSet trips</h2>
                   {uah.length ? (
                     <>
+                      <h2>Licensed UAH-DriveSet trips</h2>
                       <p>
                         Names include the instructed behaviour. Results use the
                         deployed model fitted on these drivers. Use Model
@@ -428,10 +425,9 @@ export default function App() {
                       </button>
                     </>
                   ) : (
-                    <p>
-                      No licensed recordings installed. See the README for
-                      setup.
-                    </p>
+                    <Suspense fallback={<p>Loading trip replays…</p>}>
+                      <UahReplay open={(trip) => run(async () => trip)} />
+                    </Suspense>
                   )}
                 </div>
               ) : method === "Demo trip" ? (
