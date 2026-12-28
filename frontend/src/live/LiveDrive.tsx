@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { clock } from "../Replay";
-import { support, type Axis } from "./device";
+import { support, usesMotionEvents, type Axis } from "./device";
 import { initial, Recorder, failure } from "./recorder";
 import { request, type Drive, type Entry } from "./model";
 import Timeline from "./Timeline";
@@ -68,6 +68,7 @@ export default function LiveDrive({ lock }: { lock: (busy: boolean) => void }) {
     if (!navigator.permissions) return;
     Promise.all(
       ["accelerometer", "gyroscope", "geolocation"].map(async (name) => {
+        if (usesMotionEvents() && name !== "geolocation") return "Check on start";
         try {
           return (
             await navigator.permissions.query({ name: name as PermissionName })
@@ -182,6 +183,9 @@ export default function LiveDrive({ lock }: { lock: (busy: boolean) => void }) {
               Allow motion and location. The first prediction needs 60
               continuous seconds, then updates every 30 seconds.
             </p>
+            {!unavailable && usesMotionEvents() && (
+              <p>On iPhone, open in Safari and tap Allow for Motion &amp; Orientation and location.</p>
+            )}
             <small>
               Readings and GPS are saved on this server. OpenStreetMap receives
               tile requests for the area shown.

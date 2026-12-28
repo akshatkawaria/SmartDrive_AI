@@ -1,5 +1,12 @@
-import { collect, empty, type Batch, type Axis, type Fix } from "./device";
-import { request, type Drive } from "./model";
+import {
+  allowMotion,
+  collect,
+  empty,
+  type Batch,
+  type Axis,
+  type Fix,
+} from "./device.ts";
+import { request, type Drive } from "./model.ts";
 export type Phase = "checking" | "recording" | "saving" | "retry" | "idle";
 export type Snapshot = {
   elapsed: number;
@@ -37,24 +44,38 @@ export class Recorder {
   private screen?: WakeLockSentinel;
   private closed = false;
 
-  constructor(private publish: (s: Snapshot) => void) {}
+  private publish: (s: Snapshot) => void;
+  constructor(publish: (s: Snapshot) => void) {
+    this.publish = publish;
+  }
   private emit() {
     if (!this.closed)
       this.publish({ ...this.state, status: [...this.state.status] });
   }
-  start() {
+  async start() {
     const s = this.state;
     s.phase = "checking";
     s.status = ["Waiting", "Waiting", "Waiting"];
+    this.emit();
+    document.addEventListener("visibilitychange", this.visibility);
+    window.addEventListener("pagehide", this.leave);
     try {
+      const granted = await allowMotion();
+      if (this.closed || s.phase !== "checking") return;
+      if (!granted) {
+        s.status = ["Permission denied", "Permission denied", "Not checked"];
+        return this.abort(
+          "Motion access denied. Allow Motion & Orientation for this site and tap Start Drive again.",
+        );
+      }
+      this.started = Math.round(now());
       this.device = collect(this.started, (status) => {
         s.status = status;
       });
       this.timer = window.setInterval(() => this.tick(), 500);
-      document.addEventListener("visibilitychange", this.visibility);
-      window.addEventListener("pagehide", this.leave);
       this.emit();
     } catch (e) {
+      if (this.closed || s.phase !== "checking") return;
       this.abort("Cannot start sensors. " + failure(e));
     }
   }
@@ -119,10 +140,23 @@ export class Recorder {
         !s.points.length ||
         this.last.some((t) => s.elapsed - t > 5)
       ) {
-        if (s.elapsed > 25)
+        if (s.elapsed > 25) {
+          if (!ready) {
+            const missing = !q.acc.length
+              ? "acceleration including gravity"
+              : !q.gyro.length
+                ? "rotation rate"
+                : "motion readings at about 10 Hz";
+            return this.abort(
+              "Missing " +
+                missing +
+                ". Allow motion access and open the link directly in Safari on iPhone or Chrome on Android.",
+            );
+          }
           return this.abort(
-            "Need a recent GPS fix and both motion sensors at about 10 Hz. Check permissions and try outdoors.",
+            "Waiting for fresh GPS and motion readings timed out. Check location access and try outdoors.",
           );
+        }
         this.emit();
         return;
       }
