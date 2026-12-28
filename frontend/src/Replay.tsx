@@ -16,10 +16,12 @@ function Route({ route, time }: { route: Trip["route"]; time: number }) {
     dx = (Math.max(...lon) - west) * cos,
     dy = Math.max(...lat) - south,
     scale = Math.min(580 / (dx || 1e-8), 175 / (dy || 1e-8));
-  const points = route.map((p) => [
-    300 + ((p.lon - west) * cos - dx / 2) * scale,
-    100 + (dy / 2 - p.lat + south) * scale,
-  ]);
+  const points = route.map((p, j) => {
+    const x = 300 + ((p.lon - west) * cos - dx / 2) * scale;
+    const y = 100 + (dy / 2 - p.lat + south) * scale;
+    const start = j === 0 || p.t - route[j - 1].t > 2;
+    return `${start ? "M" : "L"}${x} ${y}`;
+  });
   const i = route.filter((p) => p.t <= time).length - 1;
   const current = i >= 0 && time - route[i].t < 2;
   return (
@@ -29,22 +31,22 @@ function Route({ route, time }: { route: Trip["route"]; time: number }) {
         viewBox="0 0 600 200"
         aria-label="GPS route, north up"
       >
-        <polyline
+        <path
           fill="none"
           stroke="#597285"
           strokeWidth="3"
-          points={points.join(" ")}
+          d={points.join(" ")}
         />
-        <polyline
+        <path
           fill="none"
           stroke="#b1d5f3"
           strokeWidth="3"
-          points={points.slice(0, i + 1).join(" ")}
+          d={points.slice(0, i + 1).join(" ")}
         />
         {current && (
           <circle
-            cx={points[i][0]}
-            cy={points[i][1]}
+            cx={300 + ((route[i].lon - west) * cos - dx / 2) * scale}
+            cy={100 + (dy / 2 - route[i].lat + south) * scale}
             r="6"
             fill="white"
             stroke="#3371aa"
@@ -54,7 +56,8 @@ function Route({ route, time }: { route: Trip["route"]; time: number }) {
       </svg>
       <figcaption>
         GPS · display only ·{" "}
-        {current ? Math.round(route[i].speed_kmh) + " km/h" : "No current fix"}
+        {current ? Math.round(route[i].speed_kmh) + " km/h" : i < 0
+          ? "First fix at " + clock(Math.ceil(route[0].t)) : "No current fix"}
       </figcaption>
     </figure>
   );
@@ -150,7 +153,9 @@ export default function Replay({ trip }: { trip: Trip }) {
       <WindowView trip={trip} time={time} />
       {trip.signals.length > 0 && <SensorLab trip={trip} time={time} end={end} />}
       {trip.provenance.saved_replay ? (
-        <small>Saved model output only. Sensor traces and GPS are available with a local licensed copy.</small>
+        <small>{trip.route?.length
+          ? "GPS from this device. The route does not affect the saved predictions."
+          : "For route replay, add your GPS file under Analyse Trip → UAH-DriveSet."}</small>
       ) : <details>
         <summary>Marked moments</summary>
         <p>Motion markers show sensor changes, not confirmed driving events.</p>

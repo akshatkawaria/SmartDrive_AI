@@ -1,5 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readRoutes } from "../src/uahRoutes.ts";
+import { createHash } from "node:crypto";
+
+test("local UAH routes match by content and keep the original clock offset", async () => {
+  const gps = "5 0 0 0\n6 50 1 2\n7 52 1 3";
+  const index = [{ digest: "other" }, {
+    digest: createHash("sha256").update(gps).digest("hex"), firstFixSeconds: 15.4
+  }];
+  const file = (s) => new File([s], "test");
+  for (const source of [gps.replaceAll("\n", "\r\n"), JSON.stringify({uahGpsFiles: [gps]})]) {
+    const result = await readRoutes(file(source), index);
+    assert.deepEqual(result.get(1).map(p => p.t), [15.4,16.4]);
+    assert.equal(result.get(1)[1].speed_kmh, 52);
+  }
+  await assert.rejects(readRoutes(file(gps + "0"), index), /No unique match/);
+  await assert.rejects(readRoutes(file("{"), index), /incomplete/);
+});
 import { motionClock } from "../src/live/clock.ts";
 test("phone clocks retain shared motion timing without inflating duration", () => {
   const start = 1760000000000;

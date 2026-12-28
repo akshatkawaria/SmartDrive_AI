@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { demo, health, upload } from "./api";
 import type { Trip } from "./types";
+import type { Routes } from "./uahRoutes";
 
 type Page =
   | "Live Drive"
@@ -40,6 +41,7 @@ const nav: Page[] = [
 ];
 export default function App() {
   const [recording, lock] = useState(false);
+  const [routes, setRoutes] = useState<Routes>(() => new Map());
   const [page, setPage] = useState<Page>("Dashboard"),
     [trip, setTrip] = useState<Trip | null>(null),
     [status, setStatus] = useState("Checking model…"),
@@ -426,7 +428,7 @@ export default function App() {
                     </>
                   ) : (
                     <Suspense fallback={<p>Loading trip replays…</p>}>
-                      <UahReplay open={(trip) => run(async () => trip)} />
+                      <UahReplay routes={routes} setRoutes={setRoutes} open={(trip) => run(async () => trip)} />
                     </Suspense>
                   )}
                 </div>
