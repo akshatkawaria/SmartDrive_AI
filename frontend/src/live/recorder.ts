@@ -9,6 +9,8 @@ import {
 import { request, type Drive } from "./model.ts";
 export type Phase = "checking" | "recording" | "saving" | "retry" | "idle";
 export type Snapshot = {
+  awake: boolean;
+  resumed: boolean;
   elapsed: number;
   status: string[];
   raw: Batch;
@@ -18,6 +20,8 @@ export type Snapshot = {
   points: Fix[];
 };
 export const initial = (): Snapshot => ({
+  awake: false,
+  resumed: false,
   elapsed: 0,
   status: ["Not checked", "Not checked", "Not checked"],
   raw: empty(),
@@ -42,6 +46,9 @@ export class Recorder {
   private lastSent = 0;
   private last = [-1, -1, -1];
   private screen?: WakeLockSentinel;
+  private requesting = false;
+  private retryWakeAt = 0;
+  private away = false;
   private closed = false;
 
   private publish: (s: Snapshot) => void;
@@ -58,7 +65,8 @@ export class Recorder {
     s.status = ["Waiting", "Waiting", "Waiting"];
     this.emit();
     document.addEventListener("visibilitychange", this.visibility);
-    window.addEventListener("pagehide", this.leave);
+    window.addEventListener("pagehide", this.hide);
+    window.addEventListener("pageshow", this.show);
     try {
       const granted = await allowMotion();
       if (this.closed || s.phase !== "checking") return;
@@ -80,16 +88,72 @@ export class Recorder {
     }
   }
   private visibility = () => {
-    if (document.hidden) this.leave();
+    if (document.hidden) this.hide();
+    else this.show();
   };
-  private leave = () =>
-    this.finish("Recording stopped because the page left the foreground.");
+  private hide = () => {
+    if (this.away) return;
+    this.away = true;
+    this.releaseScreen();
+    // Keep subscriptions and the original sample clock across app switches.
+    if (this.state.phase === "recording") {
+      this.tick();
+      void this.flush();
+    }
+  };
+  private show = () => {
+    if (document.hidden || !this.away) return;
+    this.away = false;
+    if (this.state.phase !== "recording") return;
+    this.state.resumed = true;
+    this.retryWakeAt = 0;
+    this.tick();
+  };
+  private releaseScreen() {
+    const lock = this.screen;
+    this.screen = undefined;
+    this.state.awake = false;
+    void lock?.release().catch(() => {});
+  }
+  private canWake() {
+    return !this.closed && !this.away && !document.hidden &&
+      this.state.phase === "recording";
+  }
+  private async keepAwake() {
+    if (!this.canWake() || !navigator.wakeLock || this.screen ||
+        this.requesting || now() < this.retryWakeAt) return;
+    this.requesting = true;
+    try {
+      const lock = await navigator.wakeLock.request("screen");
+      if (!this.canWake() || lock.released) {
+        this.retryWakeAt = now() + 30000;
+        await lock.release();
+        return;
+      }
+      this.screen = lock;
+      this.state.awake = true;
+      lock.addEventListener("release", () => {
+        if (this.screen !== lock) return;
+        this.screen = undefined;
+        this.state.awake = false;
+        this.retryWakeAt = now() + 30000;
+        this.emit();
+      }, { once: true });
+      this.emit();
+    } catch {
+      // Low power mode or browser policy can deny a screen lock.
+      this.retryWakeAt = now() + 30000;
+    } finally {
+      this.requesting = false;
+    }
+  }
   private halt() {
     clearInterval(this.timer);
     this.device?.stop();
-    void this.screen?.release();
+    this.releaseScreen();
     document.removeEventListener("visibilitychange", this.visibility);
-    window.removeEventListener("pagehide", this.leave);
+    window.removeEventListener("pagehide", this.hide);
+    window.removeEventListener("pageshow", this.show);
   }
   dispose() {
     this.closed = true;
@@ -172,13 +236,7 @@ export class Recorder {
             s.phase = "recording";
             s.elapsed = (now() - this.started) / 1000;
             this.emit();
-            navigator.wakeLock
-              ?.request("screen")
-              .then((lock) => {
-                if (s.phase === "recording" && !this.closed) this.screen = lock;
-                else void lock.release();
-              })
-              .catch(() => {});
+            void this.keepAwake();
             void this.flush();
           })
           .catch((e) => this.abort(failure(e)));
@@ -189,6 +247,7 @@ export class Recorder {
       );
       if (s.elapsed >= 3600)
         return this.finish("One-hour recording limit reached.");
+      void this.keepAwake();
       if (s.elapsed - this.lastSent >= 2) void this.flush();
     }
     this.emit();

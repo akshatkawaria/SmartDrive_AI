@@ -108,3 +108,94 @@ test("Android uses native sensors without a second permission prompt or unit con
   assert.ok(sensors.every((s) => s.stopped));
   assert.equal(watches, 0);
 });
+
+test("app switches preserve one trip, save queued readings and renew the wake lock", async (t) => {
+  const locks = [], urls = [];
+  let state, tick, late;
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  globalThis.location = { hostname: "localhost" };
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true, value: { getItem: () => "fixture" },
+  });
+  t.mock.method(window, "setInterval", (fn) => { tick = fn; return 0; });
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    urls.push(url);
+    const { seq = 0, elapsed = 0 } = JSON.parse(options.body);
+    return Response.json({ id: "one", seq, elapsed, gps: [] });
+  });
+  navigator.wakeLock = {
+    async request() {
+      const lock = Object.assign(new EventTarget(), {
+        async release() {
+          this.released = true;
+          this.dispatchEvent(new Event("release"));
+        },
+      });
+      locks.push(lock);
+      if (locks.length === 3) throw new Error("Power saving");
+      if (locks.length === 4) await new Promise((resolve) => { late = resolve; });
+      return lock;
+    },
+  };
+  window.Accelerometer = window.Gyroscope = class extends EventTarget {
+    start() {}
+    stop() {}
+  };
+  const recorder = new Recorder((s) => { state = s; });
+  t.after(() => {
+    recorder.dispose();
+    delete navigator.wakeLock;
+    delete globalThis.location;
+    delete globalThis.localStorage;
+  });
+  await recorder.start();
+  recorder.started -= 1000;
+  const q = recorder.device.queue;
+  for (let i = 0; i < 12; i++) {
+    q.acc.push({ t: i / 20 });
+    q.gyro.push({ t: i / 20 });
+  }
+  q.gps.push({ t: 0.5 });
+  tick();
+  await settle();
+  assert.equal(state.awake, true);
+  q.acc.push({ t: 0.9 });
+  const visible = (show) => {
+    document.hidden = !show;
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event(show ? "pageshow" : "pagehide"));
+  };
+  visible(false);
+  await settle();
+  assert.equal(locks[0].released, true);
+  assert.equal(state.drive.seq, 2);
+  assert.equal(watches, 1);
+  recorder.started -= 15000;
+  visible(true);
+  await settle();
+  assert.equal(state.resumed, true);
+  assert.equal(state.awake, true);
+  assert.equal(state.status[0], "Interrupted");
+  assert.equal(state.drive.seq, 2);
+  q.acc.push({ t: 16 });
+  tick();
+  await settle();
+  assert.equal(state.status[0], "Receiving");
+  assert.equal(state.drive.seq, 3);
+  visible(false);
+  visible(true);
+  await settle();
+  assert.equal(state.awake, false);
+  assert.equal(state.phase, "recording");
+  assert.ok(!urls.some((url) => url.endsWith("/end")));
+  window.dispatchEvent(new Event("pagehide"));
+  window.dispatchEvent(new Event("pageshow"));
+  recorder.finish();
+  late();
+  await settle();
+  assert.equal(locks[3].released, true);
+  assert.equal(watches, 0);
+  assert.equal(state.phase, "idle");
+  assert.equal(urls.filter((url) => url.endsWith("/trips")).length, 1);
+  assert.equal(urls.filter((url) => url.endsWith("/one/end")).length, 1);
+});

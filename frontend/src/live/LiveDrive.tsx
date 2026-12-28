@@ -159,13 +159,18 @@ export default function LiveDrive({ lock }: { lock: (busy: boolean) => void }) {
           ? s.phase === "checking"
             ? "Checking phone sensors and GPS…"
             : s.phase === "recording"
-              ? "Recording · Keep this screen visible."
+              ? s.awake
+                ? "Recording · Keeping screen awake"
+                : "Recording · Keep screen on"
               : "Collection stopped"
           : d?.ended_ms
             ? "Saved report · " + new Date(d.started_ms).toLocaleString()
             : "Record a drive with your phone and review each minute."}{" "}
         {(active || d) && <b className="measured">{clock(s.elapsed)}</b>}
       </p>
+      {s.phase === "recording" && s.resumed && (
+        <p role="status">Same drive. Your phone may have paused sensors while away.</p>
+      )}
       {(s.message || error) && (
         <div role="alert" className="warning">
           {s.message || error}

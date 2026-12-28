@@ -68,7 +68,7 @@ On **iPhone**, open [SmartDrive](https://smartdrive-ai-1.onrender.com/) directly
 
 SQLite stores compressed batches, locations, timestamps and reports in `data/live/trips.sqlite3` (override with `LIVE_DB`). Compose uses the persistent `drive-data` volume. A random browser key in local storage scopes access. Clearing site data loses that access. The database contains sensitive travel history in unencrypted form. The browser key is insufficient for a public multi-user service. Starting a drive prunes trips older than 30 days. Use **Delete** for earlier removal.
 
-Capture stops after one hour or when the tab becomes hidden. A wake lock is requested where available. Pending batches are held in browser memory during connection loss. A reload or forced close can lose unsent data. Open an interrupted drive to finalise only its saved batches. Reliable background capture would require native Android sensor and location collection with a foreground service and durable offline queue. [Capacitor Motion](https://capacitorjs.com/docs/apis/motion) alone still uses browser motion APIs.
+Live Drive requests a screen wake lock while recording and renews it when you return. Switching apps or locking the phone keeps the same drive open if the browser retains the tab. The phone can pause motion and GPS while hidden. Missing samples cannot be recovered. Keep Live Drive visible for continuous capture. Tap **End Drive** when parked. The one-hour limit still applies. Pending batches are held in memory during connection loss. A reload or forced close can lose unsent data. Open an interrupted drive to finalise only its saved batches.
 
 ## Local development
 
