@@ -4,7 +4,7 @@ const UahReplay = lazy(() => import("./UahReplay"));
 import MotionLab from "./MotionLab";
 import { WindowLab } from "./WindowView";
 import Replay, { clock } from "./Replay";
-import { catalog, licensed } from "./api";
+import { apiUrl, catalog, licensed } from "./api";
 import { useEffect, useState } from "react";
 import {
   LayoutGrid,
@@ -667,7 +667,7 @@ export default function App() {
                         <img
                           loading="lazy"
                           className="mt-4 max-w-full"
-                          src={"/api/figures/" + file + ".png"}
+                          src={apiUrl("/api/figures/" + file + ".png")}
                           alt={title}
                         />
                       </details>

@@ -75,10 +75,14 @@ with sync_playwright() as playwright:
         click("Model & Project")
         capture("model")
         page.get_by_text("Technical results").click()
-        page.get_by_text("Precision and recall", exact=True).click()
-        image = page.get_by_alt_text("Precision and recall")
-        image.scroll_into_view_if_needed()
-        page.wait_for_function("document.querySelector('img[alt=\"Precision and recall\"]').naturalWidth>0")
+        charts = page.locator("details details").filter(has=page.locator("img"))
+        expect(charts).to_have_count(7)
+        for chart in charts.all():
+            chart.locator("summary").click()
+            image = chart.locator("img")
+            image.scroll_into_view_if_needed()
+            image.evaluate("img => img.decode()")
+            assert image.evaluate("img => img.naturalWidth > 0 && img.naturalHeight > 0")
         for tab in ["Datasets", "Methodology", "About & Limitations"]:
             click(tab)
             if tab == "Methodology":
